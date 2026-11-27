@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const corpusFiles = [
   "src/lib/evaluation/cross-input-fixtures.ts",
+  "src/lib/evaluation/scam-families.ts",
   "src/lib/evaluation/email-fixtures.ts",
   "src/lib/evaluation/independent-corpus-types.ts",
   "src/lib/evaluation/independent-corpus.ts",

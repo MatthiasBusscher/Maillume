@@ -5,6 +5,19 @@ import type {
   EmailLinkPair,
 } from "../types";
 import { ensureAnalysisEnvelope } from "./analysis-envelope";
+import { collectBankHelpdeskEvidence } from "./bank-helpdesk";
+import { collectScamConceptEvidence } from "./scam-concepts";
+import {
+  collectSpamConceptEvidence,
+  CONSENT_CLEARED_EVIDENCE,
+  hasExplicitConsent,
+  TRANSACTIONAL_NOTICE,
+} from "./spam-concepts";
+import {
+  DESCRIBED_HANDOVER_EVIDENCE,
+  isScamAwarenessMessage,
+  withoutDescriptiveSentences,
+} from "./scam-awareness";
 import {
   hasActionableMatch,
   hasCooccurringContext,
@@ -51,6 +64,16 @@ const CREDENTIAL_REQUEST_PATTERNS = [
   /bevestig (?:direct )?(uw|je) (?:[a-z-]+)?(?:account|gegevens|identiteit)/i,
   /\bidentificeer (?:uzelf|jezelf)\b/i,
   /\bidentify yourself\b/i,
+  /\b(?:stuur|opsturen|op te sturen|afgeven|af te geven|overhandig|ophalen|op te halen|meegeven|gereed|klaar)\b.{0,80}\bpincode\b/i,
+  /\bpincode\b.{0,80}\b(?:opsturen|op te sturen|afgeven|af te geven|overhandig(?:en)?|meegeven|gereed|klaar|briefje|envelop)\b/i,
+  /\bkoerier\b.{0,48}\b(?:pas|bankpas|betaalpas|kaart)\b.{0,24}\b(?:ophalen|op te halen|innemen|meenemen)\b/i,
+  /\b(?:geef|lees|noem|zeg|deel)\b.{0,40}\b(?:sms-?code|verificatiecode|bevestigingscode|pincode|code)\b.{0,40}\b(?:door|voor|aan)\b/i,
+  /\b(?:sms-?code|verificatiecode|bevestigingscode|pincode)\b.{0,48}\b(?:doorgeven|door te geven|voorlezen|voor te lezen)\b/i,
+  /\b(?:courier|driver)\b.{0,48}\b(?:collect|pick up)\b.{0,40}\bcard\b/i,
+  /\b(?:hand|give|place|put)\b.{0,40}\bcard\b.{0,60}\bpin\b/i,
+  /\b(?:write|include)\b.{0,24}\b(?:your )?pin\b/i,
+  /\b(?:tell|read(?: out)?|give)\b.{0,16}\bthe (?:agent|caller|advisor|specialist)\b.{0,24}\bcode\b/i,
+  /\b(?:tell|read(?: out)?|give|share)\b.{0,32}\b(?:code|passcode)\b.{0,48}\b(?:agent|caller|advisor|specialist)\b/i,
 ];
 const CREDENTIAL_NEGATION_PATTERNS = [
   /\b(?:never|do not|don't|must not|should not)\b.{0,48}\b(?:enter|provide|submit|send|share|confirm|verify|update|re-?enter|type)\b.{0,32}\b(?:password|credentials?|login details?|sign-in details?)\b/i,
@@ -66,6 +89,11 @@ const CREDENTIAL_NEGATION_PATTERNS = [
   /\bpassword reset request\b.{0,48}\b(?:you made|already use|ignore this confirmation)\b/i,
   /\b(?:u hebt|je hebt)\b.{0,32}\bwachtwoordherstel aangevraagd\b/i,
   /\bwachtwoordherstel\b.{0,40}\b(?:aangevraagd|geen actie|ongewijzigd)\b/i,
+  /\b(?:vragen|vraagt)\b.{0,16}\bnooit\b/i,
+  /\bnooit\b.{0,48}\b(?:op te sturen|af te geven|te delen|door te geven)\b/i,
+  /\bmet niemand\b/i,
+  /\b(?:will )?never\b.{0,24}\b(?:ask|collect|send)\b/i,
+  /\bnever share\b/i,
 ];
 const MFA_REQUEST_PATTERNS = [
   /approve (?:the )?(?:mfa|login|sign-in)(?: login)? (?:request|prompt)/i,
@@ -118,6 +146,11 @@ const IDENTITY_REQUEST_PATTERNS = [
   /\b(?:verzekerdengegevens|polisgegevens|medewerkersgegevens|jaaropgavegegevens|identiteitsgegevens|digid-koppeling|adres|rekeningnummer)\b.{0,64}\b(?:controleer|bevestig|vul|verstrek|aan|bij)\b/i,
   /\b(?:verzekerdengegevens|polisgegevens|medewerkersgegevens|jaaropgavegegevens|identiteitsgegevens|digid-koppeling|geboortedatum|adres|rekeningnummer)\b.{0,120}\b(?:te controleren|te bevestigen|in te vullen|aan te vullen|bij te werken)\b/i,
   /\b(?:vul|verstrek|controleer|bevestig|werk).{0,32}\b(?:deze|ze|ontbrekende)?\s*(?:gegevens|velden)?\s*(?:aan|bij)\b/i,
+  /\b(?:koppel|activeer|heractiveer|verleng|vernieuw|bevestig|controleer)\b.{0,24}\b(?:uw|je)\s+digid\b/i,
+  /\b(?:uw|je)\s+digid(?:[- ]app)?\b.{0,40}\b(?:opnieuw\s+)?(?:koppelen|activeren|heractiveren|verlengen|vernieuwen|bevestigen|controleren)\b/i,
+  /\b(?:bsn|burgerservicenummer|iban|rekeningnummer|geboortedatum|identiteitsbewijs|paspoortnummer)\b.{0,64}\b(?:opgeven|op te geven|doorgeven|door te geven|invullen|invult|in te vullen|verstrekken|uploaden|insturen)\b/i,
+  /\b(?:vul|geef|stuur|upload)\b.{0,24}\b(?:uw|je)\b.{0,16}\b(?:bsn|burgerservicenummer|iban|rekeningnummer|geboortedatum|identiteitsbewijs|paspoortnummer)\b/i,
+  /\b(?:enter|submit|fill in|upload)\b.{0,32}\b(?:social security number|national insurance number|passport(?: number)?|date of birth|iban|bank account number)\b/i,
 ];
 const IDENTITY_REQUEST_SUPPRESSIONS = [
   /\b(?:in person|at the office|at your appointment|bring your identity document)\b/i,
@@ -129,6 +162,10 @@ const IDENTITY_REQUEST_SUPPRESSIONS = [
   /\b(?:vraagt|vereist).{0,24}(?:niet|geen).{0,32}(?:bijwerken|bevestigen|verstrekken).{0,32}(?:persoons|identiteits|belasting|bank)\b/i,
   /\b(?:ongewijzigd|niet gewijzigd|niet aangepast).{0,64}(?:leveranciers|betaal|bank|rekening)(?:gegevens|nummer)?\b/i,
   /\b(?:hoeft|dient).{0,24}(?:geen|niet).{0,24}(?:rekeningnummer|betaalgegevens|bankgegevens).{0,24}(?:aan te passen|te wijzigen|bij te werken)\b/i,
+  /\b(?:rekeningnummer|bankrekening|gegevens|adres)\b.{0,24}\b(?:(?:dat|die) bij ons bekend (?:is|zijn)|dat wij van u hebben)\b/i,
+  /\b(?:account|bank details|address)\b.{0,24}\b(?:we have on file|on record with us)\b/i,
+  /\b(?:hoeft|hoef)\b.{0,24}\b(?:geen|niet)\b.{0,40}\b(?:door te geven|op te geven|in te vullen|te uploaden)\b/i,
+  /\b(?:do not|don't|never)\b.{0,24}\b(?:need to )?(?:enter|submit|upload)\b.{0,32}\b(?:social security number|passport|date of birth|iban)\b/i,
 ];
 const PAYMENT_REQUEST_PATTERNS = [
   /wire transfer/i,
@@ -150,6 +187,10 @@ const PAYMENT_REQUEST_PATTERNS = [
   /terugbetaling/i,
   /overschrijving/i,
   /incasso/i,
+  /\b(?:administratie|verwerkings|transactie|notaris|vrijgave|registratie|afhandelings)kosten\b.{0,40}\b(?:betalen|voldoen|overmaken|over te maken)\b/i,
+  /\b(?:betaal|voldoe|maak).{0,24}\b(?:administratie|verwerkings|transactie|notaris|vrijgave|registratie|afhandelings)kosten\b/i,
+  /\b(?:pay|send|cover)\b.{0,32}\b(?:processing|administration|release|handling|clearance|registration) fee\b/i,
+  /\b(?:processing|administration|release|handling|clearance|registration) fee\b.{0,40}\b(?:pay|paid|send|transfer)\b/i,
 ];
 const PAYMENT_REQUEST_SUPPRESSIONS = [
   /\b(?:payment|transfer).{0,32}(?:received|completed|complete|receipt|already processed)\b/i,
@@ -175,8 +216,12 @@ const CHANGED_PAYMENT_PATTERNS = [
   /gewijzigd(?:e)? (?:bankrekening|rekeningnummer|betaalgegevens)/i,
   /\bgebruik.{0,32}(?:voortaan|vanaf nu).{0,24}(?:rekening|rekeningnummer)\b/i,
   /\b(?:bankmigratie|pas de gegevens aan|nieuwe rekening voor)\b/i,
+  /\b(?:over|naar)\b.{0,40}\b(?:veilige|tijdelijke|beveiligde)\s+(?:rekening|spaarrekening)\b/i,
+  /\b(?:kluisrekening|bewaarrekening)\b/i,
+  /\b(?:transfer|move|send)\b.{0,48}\b(?:balance|savings|money|funds)\b.{0,48}\b(?:safe|protected|holding|secure|temporary)\b.{0,16}\baccount\b/i,
 ];
 const CHANGED_PAYMENT_SUPPRESSIONS = [
+  /\b(?:nooit|never)\b.{0,64}\b(?:veilige|safe|protected)\b.{0,16}\b(?:rekening|account)\b/i,
   /\b(?:unchanged|already recorded|usual|existing).{0,32}(?:bank|payment|remittance|supplier) (?:account|details)\b/i,
   /\b(?:bank|payment|remittance|supplier) (?:account|details).{0,32}(?:unchanged|already recorded|usual|existing)\b/i,
   /\b(?:ongewijzigd|al geregistreerd|gebruikelijk|bestaand).{0,32}(?:bank|betaal|rekening|leveranciersgegevens)\b/i,
@@ -294,6 +339,11 @@ const PROMOTION_PATTERNS = [
   /renewal discount/i,
   /winnaar/i,
   /claim (?:uw|je) prijs/i,
+  /\bgefeliciteerd\b/i,
+  /\b(?:u|je) (?:heeft|hebt)\b.{0,40}\bgewonnen\b/i,
+  /\b(?:uw|je) (?:postcode|lot|lotnummer|e-mailadres|telefoonnummer) is\b.{0,24}\b(?:getrokken|geselecteerd|uitgeloot)\b/i,
+  /\b(?:you have|you've)\b.{0,40}\bwon\b/i,
+  /\byour (?:email|ticket|number|postcode) (?:was|has been)\b.{0,24}\b(?:drawn|selected)\b/i,
   /loyaliteitskorting/i,
   /\b\d{1,2}% (?:korting|besparing)\b/i,
   /korting van \d{1,2}%/i,
@@ -301,6 +351,28 @@ const PROMOTION_PATTERNS = [
   /verlengingskorting/i,
   /offer expires soon/i,
   /only \$?\d+(?:[.,]\d{2})?\s*\/\s*(?:year|month)/i,
+];
+const REMOTE_ACCESS_PATTERNS = [
+  /\b(?:install|download|open)\b.{0,48}\b(?:anydesk|teamviewer|quicksupport|rustdesk|supremo)\b/i,
+  /\b(?:installeer|download|open)\b.{0,48}\b(?:anydesk|teamviewer|quicksupport|rustdesk|supremo)\b/i,
+  /\b(?:install|download)\b.{0,48}\b(?:remote[- ]access|screen[- ]sharing)\b/i,
+  /\b(?:meekijken|meekijkt|mee kan kijken|mee te kijken)\b.{0,32}\b(?:scherm|telefoon|computer)\b/i,
+  /\b(?:installeer|download)\b.{0,48}\b(?:app|programma|software)\b.{0,48}\b(?:meekijk|meekijken|overnemen|op afstand)\b/i,
+];
+const BANK_FRAUD_FRAMING_PATTERNS = [
+  /\b(?:pas|bankpas|betaalpas|creditcard|kaart)\b.{0,40}\b(?:gekopieerd|gekloond|geskimd|misbruikt|gecompromitteerd)\b/i,
+  /\b(?:fraudeafdeling|fraudedesk|fraudeteam|veiligheidsafdeling|beveiligingsafdeling)\b.{0,48}\b(?:belt|bellen|neemt\b.{0,24}\bcontact)\b/i,
+  /\b(?:card)\b.{0,32}\b(?:cloned|copied|skimmed|compromised)\b/i,
+  /\b(?:fraud (?:team|department|desk|unit)|security (?:team|department))\b.{0,48}\b(?:will call|call you|contact you)\b/i,
+  /\bfraud alert\b/i,
+];
+const BANK_FRAUD_FRAMING_SUPPRESSIONS = [
+  /\b(?:nooit|never)\b/i,
+  /\b(?:if you think|if your card|als u denkt|als uw pas|wordt uw pas toch|blokkeer hem (?:dan )?zelf)\b/i,
+];
+const REMOTE_ACCESS_SUPPRESSIONS = [
+  /\b(?:never|do not|don't)\b.{0,48}\b(?:install|download)\b/i,
+  /\b(?:nooit|niet)\b.{0,48}\b(?:installeren|downloaden|meekijken)\b/i,
 ];
 const RISKY_TLDS = new Set(["zip", "mov", "click", "top", "xyz", "ru"]);
 const HOSTED_SENDER_DOMAINS = new Set(["firebaseapp.com", "web.app", "pages.dev", "netlify.app", "vercel.app"]);
@@ -367,6 +439,11 @@ const PATTERN_GROUPS: PatternGroup[] = [
       /direct (actie|handelen|bevestigen|annuleren)/i, /binnen \d{1,2} (uur|uren)/i,
       /(?:verloopt|eindigt) (?:vandaag|vanavond|om middernacht)/i, /voor middernacht/i,
       /offer expires soon/i, /upgrade now/i,
+      /\bvandaag nog\b/i, /\b(?:betaal|bevestig|reageer) direct\b/i,
+      /\b(?:om|ter) (?:verhoging|beslag(?:legging)?|(?:een )?deurwaarder|incassokosten|aanmaningskosten)\b.{0,32}\bte voorkomen\b/i,
+      /\b(?:anders|zo niet)\b.{0,48}\b(?:beslag|deurwaarder|verhoging|boete|incasso|vervalt)\b/i,
+      /\bvervalt\b.{0,40}\b(?:na|binnen) \d{1,2} (?:dagen|werkdagen|uur)\b/i,
+      /\b(?:otherwise|or else)\b.{0,48}\b(?:bailiff|seizure|collections?|debt collector|late fee|penalty|forfeit(?:ed)?|expire)\b/i,
     ],
   },
   {
@@ -411,6 +488,8 @@ const PATTERN_GROUPS: PatternGroup[] = [
       /account (?:is )?(geblokkeerd|vergrendeld|opgeschort|beperkt|gesloten)/i,
       /account (?:wordt|zal worden) (?:geblokkeerd|vergrendeld|opgeschort|beperkt|gesloten)/i,
       /account.{0,24}(?:geblokkeerd|vergrendeld|opgeschort|beperkt|gesloten|verwijderd)/i,
+      /\b(?:digid|account|toegang|pas|bankpas|betaalpas)\b.{0,40}\b(?:wordt|zal worden|is)\b.{0,24}\b(?:gedeactiveerd|opgeheven|ingetrokken|stopgezet|(?:tijdelijk )?geblokkeerd)\b/i,
+      /account.{0,24}(?:deactivated|disabled|terminated)/i,
       /(?:cannot|can no longer).{0,36}(?:use|access).{0,24}(?:services?|account)/i,
       /(?:niet langer|geen).{0,36}gebruik.{0,24}(?:diensten|account)/i,
       /abonnement.*(verloopt|verlopen|verleng)/i, /voltooi (?:uw|je) verlenging/i,
@@ -433,6 +512,8 @@ const PATTERN_GROUPS: PatternGroup[] = [
       /(?:jaarbetaling|betaling|afschrijving|€).{0,48}beveiligingspakket/i,
       /(?:back-up|software)abonnement.{0,48}(?:verlenging|betaling|afschrijving|€)/i,
       /(?:onbekende|niet-herkende|verdachte).{0,32}(?:betaling|transactie).{0,32}(?:geblokkeerd|gedetecteerd)/i,
+      /\b(?:verdachte|onbekende)\b.{0,16}\b(?:overboeking|betaling|transactie)\b.{0,48}\b(?:klaargezet|klaar|in behandeling|gepland)\b/i,
+      /\bsuspicious\b.{0,16}\b(?:payment|transaction|transfer)\b.{0,48}\b(?:pending|scheduled|queued)\b/i,
     ],
   },
   {
@@ -532,7 +613,10 @@ export function analyzeEmailHeuristic(input: EmailAnalysisInput | AnalysisEnvelo
   });
 }
 
-export function collectHeuristicEvidence(input: EmailAnalysisInput | AnalysisEnvelope) {
+export function collectHeuristicEvidence(
+  input: EmailAnalysisInput | AnalysisEnvelope,
+  options: { awarenessRecheck?: boolean } = {},
+) {
   const envelope = ensureAnalysisEnvelope(input);
   const locale = envelope.locale;
   const messageContent = [envelope.subject, envelope.body].filter(Boolean).join("\n");
@@ -544,6 +628,7 @@ export function collectHeuristicEvidence(input: EmailAnalysisInput | AnalysisEnv
   if (hasUnsolicitedCommercialPitch(messageContent)) {
     evidence.add("unsolicited_sales");
   }
+  for (const id of collectSpamConceptEvidence(messageContent)) evidence.add(id);
   if (
     locale === "en"
     && !hasStatisticalTextSuppression(
@@ -584,6 +669,20 @@ export function collectHeuristicEvidence(input: EmailAnalysisInput | AnalysisEnv
   }
   if (evidence.has("identity_reverification")) evidence.delete("credential_request");
   if (hasDeliveryFeeLure(messageContent)) evidence.add("delivery_lure");
+  for (const id of [
+    ...collectBankHelpdeskEvidence(messageContent),
+    ...collectScamConceptEvidence(messageContent),
+  ]) {
+    if (!(id === "credential_request" && evidence.has("identity_reverification"))) {
+      evidence.add(id);
+    }
+  }
+  if (
+    hasActionableMatch(messageContent, REMOTE_ACCESS_PATTERNS, REMOTE_ACCESS_SUPPRESSIONS)
+    || hasActionableMatch(messageContent, BANK_FRAUD_FRAMING_PATTERNS, BANK_FRAUD_FRAMING_SUPPRESSIONS)
+  ) {
+    evidence.add("fake_security");
+  }
   if (hasQrIdentityThreatLure(messageContent, evidence)) {
     evidence.add("identity_reverification");
     evidence.add("account_threat");
@@ -635,6 +734,26 @@ export function collectHeuristicEvidence(input: EmailAnalysisInput | AnalysisEnv
   if (envelope.senderEmail) addSenderEvidence(envelope.senderEmail, links, evidence);
   if (envelope.emailAuthentication) {
     addAuthenticationEvidence(envelope.emailAuthentication, evidence);
+  }
+  if (
+    hasExplicitConsent(messageContent)
+    && !evidence.has("investment_pitch")
+    && !evidence.has("high_risk_spam")
+  ) {
+    for (const id of CONSENT_CLEARED_EVIDENCE) evidence.delete(id);
+  }
+  if (!options.awarenessRecheck && isScamAwarenessMessage(messageContent)) {
+    const addressed = collectHeuristicEvidence(
+      {
+        ...envelope,
+        subject: withoutDescriptiveSentences(envelope.subject ?? ""),
+        body: withoutDescriptiveSentences(envelope.body),
+      },
+      { awarenessRecheck: true },
+    );
+    for (const id of DESCRIBED_HANDOVER_EVIDENCE) {
+      if (!addressed.evidence.includes(id)) evidence.delete(id);
+    }
   }
 
   return { evidence: Array.from(evidence), links, locale };
@@ -774,6 +893,7 @@ function hasStatisticalTextSuppression(content: string): boolean {
     ...ACCOUNT_THREAT_SUPPRESSIONS,
     ...REQUESTED_COMMERCIAL_PATTERNS,
     ...TRANSACTIONAL_ACCOUNT_PATTERNS,
+    ...TRANSACTIONAL_NOTICE,
   ].some((pattern) => pattern.test(content));
 }
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { ANALYSIS_PIPELINE_VERSION } from "../types";
 import { CROSS_INPUT_FIXTURES } from "./cross-input-fixtures";
+import { SCAM_FAMILIES_CHECK, SCAM_FAMILIES_DEVELOPMENT } from "./scam-families";
 import { emailEvaluationFixtures } from "./email-fixtures";
 import {
   INDEPENDENT_DEVELOPMENT,
@@ -31,8 +32,8 @@ assert.equal(report.schemaVersion, EVALUATION_REPORT_SCHEMA_VERSION);
 assert.equal(report.generatedAt, generatedAt);
 assert.equal(report.analysisVersion, ANALYSIS_PIPELINE_VERSION);
 assert.equal(report.corpusRevision, "sha256:test-corpus");
-assert.equal(report.inventory.cases, 504);
-assert.equal(report.inventory.scenarios, 180);
+assert.equal(report.inventory.cases, 679);
+assert.equal(report.inventory.scenarios, 355);
 assert.deepEqual(
   Object.fromEntries(
     Object.entries(report.datasets).map(([dataset, summary]) => [
@@ -49,24 +50,26 @@ assert.deepEqual(
     "synthetic-development": [200, 20],
     "synthetic-locked": [100, 10],
     "cross-input": [72, 18],
+    "scam-families-development": [67, 67],
+    "scam-families-check": [108, 108],
   },
 );
-assert.equal(report.breakdowns.source.paste.cases, 368);
-assert.equal(report.breakdowns.source.screenshot.cases, 45);
-assert.equal(report.breakdowns.source.chrome.cases, 45);
-assert.equal(report.breakdowns.source.eml.cases, 46);
-assert.equal(report.breakdowns.language.en.cases, 253);
-assert.equal(report.breakdowns.language.nl.cases, 251);
+assert.equal(report.breakdowns.source.paste.cases, 422);
+assert.equal(report.breakdowns.source.screenshot.cases, 64);
+assert.equal(report.breakdowns.source.chrome.cases, 92);
+assert.equal(report.breakdowns.source.eml.cases, 101);
+assert.equal(report.breakdowns.language.en.cases, 314);
+assert.equal(report.breakdowns.language.nl.cases, 365);
 
 const observations = buildEvaluationObservations();
 assert.equal(observations.length, report.inventory.cases);
 assert.equal(
   observations.filter((item) => item.evidenceCompleteness === "incomplete").length,
-  47,
+  66,
 );
 assert.equal(
   observations.filter((item) => item.evidenceCompleteness === "complete").length,
-  457,
+  613,
 );
 for (const observation of observations) {
   assert.equal(
@@ -109,6 +112,8 @@ function assertScenarioMetadataCoverage() {
     "independent-validation": INDEPENDENT_VALIDATION.map((item) => item.id),
     "independent-locked": INDEPENDENT_HOLDOUT.map((item) => item.id),
     "cross-input": CROSS_INPUT_FIXTURES.map((item) => item.id),
+    "scam-families-development": SCAM_FAMILIES_DEVELOPMENT.map((item) => item.id),
+    "scam-families-check": SCAM_FAMILIES_CHECK.map((item) => item.id),
   } as const;
 
   for (const [dataset, ids] of Object.entries(expectedIds)) {

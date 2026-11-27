@@ -7,6 +7,10 @@ import {
   INDEPENDENT_HOLDOUT,
   INDEPENDENT_VALIDATION,
 } from "./independent-corpus";
+import {
+  SCAM_FAMILIES_CHECK,
+  SCAM_FAMILIES_DEVELOPMENT,
+} from "./scam-families";
 
 type ScenarioMetadata = Record<string, EvaluationScenarioCategory>;
 
@@ -115,6 +119,10 @@ const DATASET_METADATA: Record<EvaluationDataset, ScenarioMetadata> = {
   "synthetic-development": SYNTHETIC,
   "synthetic-locked": SYNTHETIC,
   "cross-input": CROSS_INPUT,
+  "scam-families-development": metadataFromIndependentCases(
+    SCAM_FAMILIES_DEVELOPMENT,
+  ),
+  "scam-families-check": metadataFromIndependentCases(SCAM_FAMILIES_CHECK),
 };
 
 export function getScenarioCategory(
