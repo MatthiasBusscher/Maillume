@@ -9,6 +9,8 @@ import {
   DUTCH_SERVICES_DEVELOPMENT,
   OTHER_FAMILIES_CHECK,
   OTHER_FAMILIES_DEVELOPMENT,
+  ROUND5_FAMILIES_CHECK,
+  ROUND5_FAMILIES_DEVELOPMENT,
   SCAM_FAMILIES,
   SCAM_FAMILIES_DEVELOPMENT,
   SPAM_FAMILIES_CHECK,
@@ -23,6 +25,8 @@ assert.equal(OTHER_FAMILIES_DEVELOPMENT.length, 20);
 assert.equal(OTHER_FAMILIES_CHECK.length, 40);
 assert.equal(SPAM_FAMILIES_DEVELOPMENT.length, 14);
 assert.equal(SPAM_FAMILIES_CHECK.length, 14);
+assert.equal(ROUND5_FAMILIES_DEVELOPMENT.length, 34);
+assert.equal(ROUND5_FAMILIES_CHECK.length, 34);
 assert.equal(new Set(SCAM_FAMILIES.map((item) => item.id)).size, SCAM_FAMILIES.length);
 
 for (const item of [...DUTCH_SERVICES_DEVELOPMENT, ...DUTCH_SERVICES_CHECK]) {
@@ -51,6 +55,8 @@ for (const family of [
   OTHER_FAMILIES_CHECK,
   SPAM_FAMILIES_DEVELOPMENT,
   SPAM_FAMILIES_CHECK,
+  ROUND5_FAMILIES_DEVELOPMENT,
+  ROUND5_FAMILIES_CHECK,
 ]) {
   const phishing = family.filter((item) => item.classification !== "legitimate").length;
   const legitimate = family.filter((item) => item.classification === "legitimate").length;
@@ -126,6 +132,24 @@ for (const [locale, body] of [
   ["en", "Our technician will call you tomorrow to schedule the installation of your new router. Please share a convenient time slot."],
   ["nl", "Op uw verzoek komt een monteur langs om de pinautomaat in uw winkel te vervangen. De oude pinautomaat nemen wij mee."],
   ["en", "Your one-time code is 112233. Our staff will never ask for this code."],
+  // Look-alikes for the families missed by the second blind holdout.
+  ["en", "Your domain example.com expires next month. Renewal is automatic with the card on file."],
+  ["nl", "Je domeinnaam is verlopen omdat je de verlenging hebt opgezegd. Wil je hem terug? Neem contact op met onze klantenservice."],
+  ["en", "Grant the Calendar app permission to read your calendar so it can show your meetings."],
+  ["nl", "Scan de QR-code op de parkeerautomaat om de parkeerapp van de gemeente te downloaden."],
+  ["nl", "Hoi pap, mijn telefoon is kapot, dit is het nummer van mijn vriendin. Ik bel je vanavond, geen haast!"],
+  ["en", "Your mortgage closing documents are ready to review. Wire instructions are in your signed contract and will not change."],
+  ["nl", "Uw nieuwe pas komt deze week. Activeer de pas bij de eerste betaling met uw pincode."],
+  ["en", "Your antivirus found and removed 2 threats. No action needed."],
+  ["nl", "We hebben een virus op een werkplek gevonden. Bel de IT-servicedesk als u vragen heeft over de update van vanavond."],
+  ["en", "Our development team grew to 40 engineers this year, read about it in our company newsletter."],
+  ["nl", "De keynotespreker van ons congres is bekend! Kaarten kosten € 95 en zijn verkrijgbaar via onze website."],
+  ["en", "Watch our new product video and get 10% off with code VIDEO10. You're receiving this because you subscribed."],
+  ["nl", "Staatsobligaties: de rente op tienjarige obligaties steeg deze week naar 2,9% per jaar."],
+  ["en", "Rate your recent delivery to help us improve. It takes less than a minute."],
+  ["nl", "Bedankt voor uw sponsoring! Uw logo staat nu op onze website en in het programmaboekje."],
+  ["en", "Your credit card statement is ready. The minimum payment is due on 15 December."],
+  ["nl", "De bezoekerslijst van de open dag is gedeeld met alle collega's die hebben geholpen."],
   // Look-alikes for the spam rules: subscribed offers, networking, real jobs.
   ["nl", "Bedankt voor je bestelling! Als dank krijg je 10% korting op je volgende aankoop. Je ontvangt deze mail omdat je klant bij ons bent."],
   ["en", "Hi Jordan, I noticed your talk at the conference last week and really enjoyed it. Would you be up for a quick call about speaking at our meetup?"],

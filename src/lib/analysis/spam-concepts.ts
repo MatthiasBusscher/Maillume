@@ -8,7 +8,8 @@ import type { EvidenceId } from "./evidence";
 
 const REQUESTED = [
   /\b(?:as requested|you requested|requested by you|as discussed|we discussed|thanks for your call)\b/i,
-  /\b(?:zoals besproken|zoals aangevraagd|op uw verzoek|aangevraagde|door u aangevraagd|naar aanleiding van ons gesprek)\b/i,
+  /\b(?:zoals besproken|zoals aangevraagd|zoals afgesproken|op uw verzoek|aangevraagde|door u aangevraagd|naar aanleiding van ons gesprek)\b/i,
+  /\b(?:as agreed|thank you for sponsoring|bedankt voor uw sponsoring)\b/i,
 ];
 const NEVER = /\b(?:nooit|never)\b/i;
 
@@ -43,11 +44,11 @@ const OFFER_ACTION = [
 
 // Contact and lead lists for sale.
 const CONTACT_LIST = [
-  /\b(?:bestand|lijst|database|adressenbestand)\b.{0,48}\b(?:e-mailadressen|contacten|ondernemers|beslissers|bedrijven)\b/i,
+  /\b(?:bestand|lijst|database|adressenbestand|bezoekerslijst|deelnemerslijst)\b.{0,48}\b(?:e-mailadressen|contacten|contactgegevens|ondernemers|beslissers|bedrijven)\b/i,
   /\b(?:list|database|file)\b.{0,48}\b(?:contacts|emails|decision[- ]makers|companies|attendees)\b/i,
 ];
 const LIST_HOOK = [
-  /\b(?:proefbestand|gratis proef|interesse|kopen|aanschaffen|prijs)\b/i,
+  /\b(?:proefbestand|gratis proef|interesse|kopen|aanschaffen|prijs|prijsopgave)\b/i,
   /\b(?:sample|interested|purchase|buy|pricing)\b/i,
 ];
 
@@ -89,6 +90,66 @@ const EASY_WORK = [
   /\b(?:no experience|one hour a day|1 hour a day|from your phone|flexible|limited spots)\b/i,
 ];
 
+// Offshore or nearshore developer staffing.
+const DEV_STAFFING = [
+  /\b(?:developers?|ontwikkelaars|programmeurs|dev team|offshore|nearshore)\b/i,
+];
+const RATE_OR_SCALE = [
+  /(?:€|\$|£)\s?\d{2,3}\s?(?:\/\s?(?:hour|hr|uur)|per (?:hour|uur))/i,
+  /\b(?:scale your team|grow your team|breid\b.{0,24}\bteam\b.{0,24}\buit|without recruitment costs|zonder wervingskosten)\b/i,
+];
+const MEETING = [
+  /\b(?:call|meeting|demo|kennismaking|gesprek|afspraak)\b/i,
+];
+
+// Pay-to-speak conference invitations.
+const SPEAKER = [/\b(?:speaker|spreker|keynote|panelist|sprekersplek)\b/i];
+const SELECTED = [/\b(?:selected|chosen|geselecteerd|gekozen|uitgenodigd|invited)\b/i];
+const SPEAKER_FEE = [
+  /\b(?:fee|bijdrage|deelnamebijdrage|deelnamekosten|participation|investment)\b/i,
+];
+
+// Earn money by watching ads or videos.
+const WATCH = [/\b(?:watch\w*|bekijk\w*|kijken)\b/i];
+const ADS = [/\b(?:ads|adverts|advertenties|reclame\w*|videos|filmpjes)\b/i];
+const EARN_BONUS = [/\b(?:earn|verdien\w*|bonus)\b/i];
+
+// Bonds and funds with fixed or guaranteed returns.
+const BONDS = [
+  /\b(?:obligatie\w*|vastgoedobligatie\w*|bonds?|vastgoedfonds|property fund|minibonds?)\b/i,
+];
+const FIXED_RETURN = [
+  /\b(?:vast rendement|fixed|gegarandeerd|guaranteed)\b/i,
+  /\b\d{1,2}(?:[,.]\d)?% (?:per (?:jaar|year|annum)|a year)\b/i,
+];
+
+const INVEST_CALL = [
+  /\b(?:investeer|beleg nu|inschrijven|schrijf (?:u|je) in|vanaf (?:€|\$|£)|beperkte beschikbaarheid|op=op)\b/i,
+  /\b(?:invest now|minimum investment|limited availability|subscribe now|from (?:€|\$|£)\s?\d)/i,
+];
+
+// Paid review or rating tasks.
+const REVIEW_TASK = [/\b(?:reviews?|beoordeel\w*|rate|rating)\b/i];
+const PAY_PER_TASK = [
+  /\b(?:per review|each review|per beoordeling|per taak|per task|each task)\b/i,
+];
+const VOLUME_OR_EASY = [
+  /\b(?:per dag|a day|per day|geen ervaring|no experience|vanuit huis|from home)\b/i,
+];
+
+// Event sponsorship packages.
+const SPONSOR = [/\b(?:sponsor\w*)\b/i];
+const REACH = [
+  /\b(?:pakket|package|bereik\w*|reach|in front of|exposure|zichtbaarheid)\b/i,
+];
+const DEADLINE = [/\b(?:reserveer|boek|book|secure|vóór|voor vrijdag|before)\b/i];
+
+// Loans without a credit check.
+const LOAN = [/\b(?:lenen|lening|krediet|loan|credit|cash)\b/i];
+const NO_CREDIT_CHECK = [
+  /\b(?:zonder bkr|zonder (?:bkr-)?toetsing|geen bkr|no credit check|bad credit (?:ok|welcome)|zonder controle)\b/i,
+];
+
 type Rule = { groups: RegExp[][]; evidence: EvidenceId; windowSize?: number };
 
 const RULES: Rule[] = [
@@ -99,6 +160,13 @@ const RULES: Rule[] = [
   { groups: [COUNTERFEIT], evidence: "high_risk_spam" },
   { groups: [HEALTH, MIRACLE_CLAIM], evidence: "high_risk_spam" },
   { groups: [JOB, HIGH_PAY, EASY_WORK], evidence: "investment_pitch", windowSize: 3 },
+  { groups: [DEV_STAFFING, RATE_OR_SCALE, MEETING], evidence: "unsolicited_sales", windowSize: 3 },
+  { groups: [SPEAKER, SELECTED, SPEAKER_FEE], evidence: "unsolicited_sales", windowSize: 3 },
+  { groups: [WATCH, ADS, EARN_BONUS], evidence: "investment_pitch" },
+  { groups: [BONDS, FIXED_RETURN, INVEST_CALL], evidence: "investment_pitch", windowSize: 3 },
+  { groups: [REVIEW_TASK, PAY_PER_TASK, VOLUME_OR_EASY], evidence: "investment_pitch", windowSize: 3 },
+  { groups: [SPONSOR, REACH, DEADLINE], evidence: "unsolicited_sales", windowSize: 3 },
+  { groups: [LOAN, NO_CREDIT_CHECK], evidence: "investment_pitch" },
 ];
 
 export function collectSpamConceptEvidence(content: string): EvidenceId[] {

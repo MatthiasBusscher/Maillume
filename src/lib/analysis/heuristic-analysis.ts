@@ -374,6 +374,7 @@ const REMOTE_ACCESS_SUPPRESSIONS = [
   /\b(?:never|do not|don't)\b.{0,48}\b(?:install|download)\b/i,
   /\b(?:nooit|niet)\b.{0,48}\b(?:installeren|downloaden|meekijken)\b/i,
 ];
+const STATISTICAL_STANDALONE_MIN_CHARACTERS = 160;
 const RISKY_TLDS = new Set(["zip", "mov", "click", "top", "xyz", "ru"]);
 const HOSTED_SENDER_DOMAINS = new Set(["firebaseapp.com", "web.app", "pages.dev", "netlify.app", "vercel.app"]);
 const SENSITIVE_URL_CONTEXT_EVIDENCE = new Set<EvidenceId>([
@@ -648,7 +649,11 @@ export function collectHeuristicEvidence(
     if (
       statisticalScore !== null
       && (
-        statisticalScore >= STATISTICAL_TEXT_MODEL_METADATA.standaloneThreshold
+        // Short notices give the model too little text to decide alone.
+        (
+          statisticalScore >= STATISTICAL_TEXT_MODEL_METADATA.standaloneThreshold
+          && messageContent.length >= STATISTICAL_STANDALONE_MIN_CHARACTERS
+        )
       || (
         hasSupportingEvidence
         && statisticalScore >= STATISTICAL_TEXT_MODEL_METADATA.threshold

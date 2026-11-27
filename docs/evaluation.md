@@ -255,6 +255,29 @@ new families, so recall on unseen mail needs a statistical or AI layer rather
 than more rules. This holdout has now been inspected and no longer counts as
 unseen.
 
+### Families missed by holdout 2
+
+New development and check pairs were written in new wording (the holdout's
+text was not reused) for the families holdout 2 missed: domain-expiry renewal
+lures, OAuth consent apps, parking QR codes, "hoi mam / hi dad, new number",
+property-closing and notary payment diversion, card renewal asking for card
+secrets, and fake virus alerts; and offshore developer staffing, forex signals,
+pay-to-speak conferences, watch-ads-to-earn, attendee lists, bonds with fixed
+returns, paid review tasks, aggressive sale promotions, sponsorship packages,
+and loans without a credit check.
+
+Before: development 4/17 and check 3/17 caught, with four short genuine
+notices flagged as spam by the English statistical model. After: development
+17/17 and check 17/17, all genuine fixtures low. The statistical factor can no
+longer fire on its own for messages under 160 characters; it needs supporting
+evidence there. A first version flagged three genuine look-alikes (a genuine
+"new number" message, government-bond news, and a loyalty-points review offer)
+and one round-3 genuine card notice; the rules were tightened and the
+look-alikes are asserted low in `scam-families.test.ts`. Two older English
+`payment_request` patterns still flag "Buy a gift card for your colleague…" and
+"Hi Mum, new number! Can you transfer the money … we talked about?" together
+with the statistical model.
+
 ## Cross-Input Consistency
 
 Eighteen paired English and Dutch scenarios exercise paste, OCR-shaped screenshot text, Chrome capture payloads, and parsed `.eml` adapters after canonical normalization. The matrix includes credential, payment-change, delivery, MFA/OAuth, business-email-compromise, callback-fraud, malformed-MIME, promotion, and legitimate invoice cases. The adapters mirror the real evidence boundary: screenshots can recover explicitly labelled subject and sender fields from OCR and can decode an HTTP(S) destination embedded in a QR code, but cannot reveal ordinary button destinations; Chrome and `.eml` can preserve richer sender, subject, and destination evidence.

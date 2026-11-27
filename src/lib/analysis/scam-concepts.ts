@@ -153,7 +153,128 @@ const ENTER_DATA = [
   /\b(?:voer\b.{0,40}\bin|vul\b.{0,40}\bin|invullen|in te vullen|enter|provide|type|submit)\b/i,
 ];
 
+// Domain-expiry renewal lures.
+const DOMAIN = [/\b(?:domain(?: name)?|domeinnaam|domeinregistratie)\b/i];
+const EXPIRY = [/\b(?:expires?|expired|expiring|verloopt|verlopen|vervalt)\b/i];
+const LOSS = [
+  /\b(?:lose|losing|lost|offline|suspended|deactivated|uitgeschakeld|offline gehaald|kwijt|verliest|verliezen)\b/i,
+];
+const RENEW_NOW = [
+  /\b(?:renew now|renew today|pay the renewal|renewal fee|verleng direct|verleng vandaag|betaal de verlenging|verlengingskosten)\b/i,
+];
+const AUTOMATIC = [
+  /\b(?:automatically|automatisch|no action|niets te doen|nooit|never)\b/i,
+];
+
+// OAuth consent phishing: an app asking for broad mailbox permissions.
+const APP = [/\b(?:app|application|applicatie)\b/i, /\bwants (?:to|access)\b/i];
+const MAIL_SCOPE = [
+  /\b(?:read|send|delete|lezen|verzenden|verwijderen)\b.{0,48}\b(?:e-?mail|mail|contacts|contacten|postvak|inbox)\b/i,
+];
+const ALLOW = [
+  /\b(?:allow|grant|accept|toestaan|geef\b.{0,32}\btoegang|verleen)\b/i,
+];
+
+// QR codes on parking signs or meters.
+const PARKING = [/\b(?:parkeer\w*|parking)\b/i];
+const QR = [/\bqr\b/i];
+const QR_PAYMENT = [
+  /\b(?:betaal|pay|card details|kaartgegevens|bankpas|boete|fine)\b/i,
+];
+
+// Family-member impersonation from a "new number".
+const FAMILY = [
+  /\b(?:mam|mama|moeder|pap|papa|vader|oma|opa|mum|mom|mother|dad|father|grandma|grandpa)\b/i,
+];
+const NEW_NUMBER = [
+  /\b(?:nieuwe? nummer|telefoon (?:is )?kapot|telefoon kwijt|lost my phone|dropped my phone|broke my phone|phone (?:is )?broken|new number)\b/i,
+];
+const MONEY_HELP = [
+  /\b(?:geld overmaken|over te maken|rekening betalen|betaling|lenen|voorschieten|terugbetalen|betaal je\b.{0,16}\bterug)\b/i,
+  /\b(?:pay a bill|send (?:me )?money|transfer|lend me|pay you back|help me pay)\b/i,
+];
+const AGREED_OR_NO_RUSH = [
+  NEVER,
+  /\b(?:we talked about|we discussed|as agreed|no rush|zoals besproken|zoals afgesproken|geen haast)\b/i,
+];
+const TODAY = [/\b(?:vandaag|nu meteen|snel|today|right now|asap|urgently)\b/i];
+
+// Property-closing and notary payment diversion.
+const PROPERTY_PAYMENT = [
+  /\b(?:escrow|closing|purchase|koopsom|derdengeldrekening|notaris|overdracht|aankoop)\b/i,
+];
+const WIRE = [
+  /\b(?:wire|transfer|over te maken|overmaken|maak\b.{0,40}\bover)\b/i,
+];
+const DETAILS_CHANGED = [
+  /\b(?:changed|updated|new|gewijzigd|veranderd|nieuwe?)\b.{0,32}\b(?:details|account|rekening(?:nummer)?|bank)\b/i,
+  /\b(?:details|account|rekening(?:nummer)?|bank details)\b.{0,32}\b(?:changed|updated|is gewijzigd|gewijzigd)\b/i,
+];
+
+// Card renewal lures asking for card secrets online.
+const CARD = [
+  /\b(?:pas|bankpas|betaalpas|pinpas|creditcard|kaart|card|debit card|credit card)\b/i,
+];
+const RENEWAL = [
+  /\b(?:verloopt|nieuwe pas|vervangen|vervanging|replaced|replacement|new card|expires)\b/i,
+];
+// The card secret itself must be what the reader is asked to confirm or enter.
+const SECRET_ENTRY = [
+  /\b(?:bevestig|vul|voer|geef|confirm|enter|verify|provide)\b.{0,40}\b(?:pincode|pin|vervaldatum|kaartnummer|cvc|cvv|expiry date|card number)\b/i,
+];
+
+// Fake virus alerts pushing a call.
+const INFECTED = [
+  /\b(?:infected|viruses?|trojan|malware|besmet|geïnfecteerd|virus)\b/i,
+];
+const CALL_SUPPORT = [
+  /\b(?:call|phone|contact|bel|helpdesk|support)\b/i,
+];
+const ALARM = [
+  /\b(?:immediately|now|do not close|data loss|direct|sluit\b.{0,32}\bniet|niet afsluiten|bestanden te redden|gegevensverlies)\b/i,
+];
+const NO_THREAT = [
+  /\b(?:no threats|geen bedreigingen|nothing found|niets gevonden|nooit|never)\b/i,
+];
+
 const RULES: Rule[] = [
+  {
+    groups: [DOMAIN, EXPIRY, LOSS],
+    evidence: ["account_threat"],
+    suppressions: AUTOMATIC,
+  },
+  {
+    groups: [DOMAIN, EXPIRY, RENEW_NOW],
+    evidence: ["payment_request"],
+    suppressions: AUTOMATIC,
+  },
+  { groups: [APP, MAIL_SCOPE, ALLOW], evidence: ["mfa_or_oauth_request", "sensitive_account_action"] },
+  { groups: [PARKING, QR, QR_PAYMENT], evidence: ["payment_request"] },
+  {
+    groups: [FAMILY, NEW_NUMBER, MONEY_HELP],
+    evidence: ["payment_request"],
+    suppressions: AGREED_OR_NO_RUSH,
+    windowSize: 3,
+  },
+  {
+    groups: [FAMILY, NEW_NUMBER, TODAY],
+    evidence: ["urgency_pressure"],
+    suppressions: AGREED_OR_NO_RUSH,
+    windowSize: 3,
+  },
+  {
+    groups: [PROPERTY_PAYMENT, WIRE, DETAILS_CHANGED],
+    evidence: ["changed_payment_details", "payment_request"],
+  },
+  {
+    groups: [CARD, RENEWAL, SECRET_ENTRY],
+    evidence: ["credential_request", "fake_security"],
+  },
+  {
+    groups: [INFECTED, CALL_SUPPORT, ALARM],
+    evidence: ["fake_security", "callback_lure"],
+    suppressions: NO_THREAT,
+  },
   {
     groups: [MULTIPLE, PROMPT, APPROVE],
     evidence: ["mfa_or_oauth_request", "repeated_approval_pressure"],
