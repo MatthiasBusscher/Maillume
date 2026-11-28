@@ -252,9 +252,9 @@ class FakeElement {}
 
 function testOpenMessageExtractors() {
   const { context } = createWorkerContext();
-  const sender = fakeElement({ attributes: { email: "sender@gmail.test" } });
+  const sender = fakeElement({ attributes: { email: "sender@gmail.test", name: "Gmail Sender" } });
   const subject = fakeElement({ innerText: "Suspicious invoice" });
-  const container = fakeElement({ query: { ".gD[email]": sender } });
+  const container = fakeElement({ query: { ".gD[email]": sender, ".gD[name]": sender } });
   const hiddenLink = fakeElement({
     innerText: "https://portal.example.test/security",
     attributes: { href: "https://bit.ly/synthetic-review" },
@@ -282,6 +282,7 @@ function testOpenMessageExtractors() {
     focused: true,
     subject: "Suspicious invoice",
     sender: "sender@gmail.test",
+    senderName: "Gmail Sender",
     viewportScore: 206850,
     links: ["https://bit.ly/synthetic-review"],
     linkPairs: [{
@@ -524,7 +525,7 @@ async function testPanelSendsCapturedLinkMetadata() {
       i18n: { getUILanguage: () => "en-US" },
       runtime: {
         id: "bjiiailjalkfjimkjdikoockjlnjolle",
-        getManifest: () => ({ version: "0.5.0" }),
+        getManifest: () => ({ version: "0.5.1" }),
         onMessage: runtime,
         sendMessage: async () => responses.shift(),
       },
@@ -622,7 +623,7 @@ async function testPanelSendsCapturedLinkMetadata() {
     }],
   });
   assert.equal(requestHeaders.Authorization, undefined, "anonymous analysis must not send a credential");
-  assert.equal(requestHeaders["X-Maillume-Extension-Version"], "0.5.0");
+  assert.equal(requestHeaders["X-Maillume-Extension-Version"], "0.5.1");
   assert.equal(requestHeaders["X-Maillume-Extension-Id"], "bjiiailjalkfjimkjdikoockjlnjolle");
   assert.equal(requestHeaders["X-Maillume-Analysis-Versions"].includes("analysis-v12"), true);
   assert.equal(elements.get("reviewStep").hidden, true, "successful analysis must collapse the captured-detail step");

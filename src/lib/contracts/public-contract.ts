@@ -25,9 +25,9 @@ export const PUBLIC_CONTRACT = {
   },
   extension: {
     officialId: "bjiiailjalkfjimkjdikoockjlnjolle",
-    currentVersion: "0.5.0",
+    currentVersion: "0.5.1",
     minimumAnalysisVersion: "0.3.8",
-    supportedAnalysisVersions: ["analysis-v6", "analysis-v7", "analysis-v8", "analysis-v9", "analysis-v10", "analysis-v11", "analysis-v12", "analysis-v13"],
+    supportedAnalysisVersions: ["analysis-v6", "analysis-v7", "analysis-v8", "analysis-v9", "analysis-v10", "analysis-v11", "analysis-v12", "analysis-v13", "analysis-v14"],
     clientHeaders: {
       analysisVersions: "x-maillume-analysis-versions",
       extensionId: "x-maillume-extension-id",

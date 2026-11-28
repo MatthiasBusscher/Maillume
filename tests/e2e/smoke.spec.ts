@@ -742,7 +742,7 @@ test("the versioned analysis API is anonymous and ignores credentials", async ({
   const headers = {
     "X-Maillume-Analysis-Versions": "analysis-v11,analysis-v13",
     "X-Maillume-Extension-Id": "bjiiailjalkfjimkjdikoockjlnjolle",
-    "X-Maillume-Extension-Version": "0.5.0",
+    "X-Maillume-Extension-Version": "0.5.1",
   };
   for (const extraHeaders of [{}, { Authorization: `Bearer mlm_${"x".repeat(43)}` }] as Record<string, string>[]) {
     const response = await request.post("/api/v1/analyze", { data, headers: { ...headers, ...extraHeaders } });
@@ -758,7 +758,7 @@ test("the versioned analysis API is anonymous and ignores credentials", async ({
 
   const capabilities = await (await request.get("/api/v1/capabilities")).json();
   expect(capabilities.extension.pairing_available).toBeUndefined();
-  expect(capabilities.extension.latest_version).toBe("0.5.0");
+  expect(capabilities.extension.latest_version).toBe("0.5.1");
 });
 
 test("trust pages are publicly accessible", async ({ page }) => {

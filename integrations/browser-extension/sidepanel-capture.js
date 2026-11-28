@@ -49,6 +49,7 @@ async function consumeCapture(tabId) {
     elements.body.value = capture.text.slice(0, 20_000);
     if (typeof capture.subject === "string") elements.subject.value = capture.subject.slice(0, 300);
     if (typeof capture.sender === "string") elements.sender.value = capture.sender.slice(0, 320);
+    capturedSenderName = typeof capture.senderName === "string" ? capture.senderName.slice(0, 160) : "";
     capturedLinks = Array.isArray(capture.links) ? capture.links : [];
     capturedLinkPairs = Array.isArray(capture.linkPairs) ? capture.linkPairs : [];
     capturedContentComplete = capture.source === "open_message";
