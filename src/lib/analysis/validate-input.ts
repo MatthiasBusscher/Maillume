@@ -35,7 +35,7 @@ export function validateAnalyzeRequest(payload: unknown): ValidationResult {
 
   const data = payload as Record<string, unknown>;
   const unsupportedFields = Object.keys(data).filter(
-    (field) => !["source", "subject", "senderEmail", "body", "locale", "links", "linkPairs", "attachmentRiskTypes", "emailAuthentication", "evidenceTruncated"].includes(field),
+    (field) => !["source", "subject", "senderEmail", "senderName", "body", "locale", "links", "linkPairs", "attachmentRiskTypes", "emailAuthentication", "evidenceTruncated"].includes(field),
   );
   if (unsupportedFields.length > 0) {
     return { ok: false, error: "Request contains unsupported fields." };
@@ -68,6 +68,16 @@ export function validateAnalyzeRequest(payload: unknown): ValidationResult {
 
   if (senderEmail && senderEmail.length > PUBLIC_CONTRACT.limits.senderEmailCharacters) {
     fieldErrors.senderEmail = "Sender email is too long.";
+  }
+
+  // Extension 0.5.1 sends the display name for analysis-v14. This version accepts
+  // and bounds it but does not use it, so newer clients keep working.
+  const senderName = data.senderName;
+  if (
+    senderName !== undefined
+    && (typeof senderName !== "string" || senderName.length > PUBLIC_CONTRACT.limits.senderNameCharacters)
+  ) {
+    fieldErrors.senderName = "Sender name is invalid or too long.";
   }
 
   if (subject && subject.length > PUBLIC_CONTRACT.limits.subjectCharacters) {

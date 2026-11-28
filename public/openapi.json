@@ -147,6 +147,11 @@
             "type": "string",
             "maxLength": 320
           },
+          "senderName": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "The sender display name shown by the mail client. Accepted for forward compatibility; analysis-v13 does not use it."
+          },
           "locale": {
             "type": "string",
             "enum": [
