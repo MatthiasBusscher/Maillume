@@ -278,6 +278,32 @@ look-alikes are asserted low in `scam-families.test.ts`. Two older English
 "Hi Mum, new number! Can you transfer the money … we talked about?" together
 with the statistical model.
 
+### Blind release holdout 3 (first scoring)
+
+A third blind 48-case holdout was scored once after the holdout-2 families were
+covered:
+
+| Metric | `main` | Branch | Gate |
+| --- | --- | --- | --- |
+| Phishing recall | 25.0% (4/16) | 37.5% (6/16) | ≥ 90% |
+| Spam recall | 56.3% (9/16) | 62.5% (10/16) | ≥ 90% |
+| Spam precision | 90.0% | 100.0% | ≥ 90% |
+| Legitimate non-low | 12.5% (2/16) | 6.3% (1/16) | ≤ 10% |
+| Legitimate high | 6.3% (1/16) | 6.3% (1/16) | ≤ 2% |
+| Spam EN/NL | EN 8/8, NL 1/8 | EN 8/8, NL 2/8 | gap ≤ 10 pt |
+
+The branch improves every metric, and Dutch phishing goes from 1/8 to 3/8, but
+both versions still fail the gates. The remaining high-risk false alarm, a
+genuine antivirus auto-renewal notice, comes from the older `fake_security`
+and `account_threat` patterns and is flagged on `main` too. Misses again
+include new families (grandparent bail scams, streaming-account holds,
+copyright notices for social pages, licence-plate fines, hacked-phone alerts,
+director takeover requests, drone photography, private lease offers, paid
+shopping-cart tasks, advertising in sports calendars, bought reviews) and
+covered families in new wording (card return, crypto recovery, notary
+inheritance, loans without a credit check). Dutch spam is the weakest area.
+This holdout has now been inspected.
+
 ## Cross-Input Consistency
 
 Eighteen paired English and Dutch scenarios exercise paste, OCR-shaped screenshot text, Chrome capture payloads, and parsed `.eml` adapters after canonical normalization. The matrix includes credential, payment-change, delivery, MFA/OAuth, business-email-compromise, callback-fraud, malformed-MIME, promotion, and legitimate invoice cases. The adapters mirror the real evidence boundary: screenshots can recover explicitly labelled subject and sender fields from OCR and can decode an HTTP(S) destination embedded in a QR code, but cannot reveal ordinary button destinations; Chrome and `.eml` can preserve richer sender, subject, and destination evidence.
