@@ -12,31 +12,33 @@ Maillume is a free hobby and portfolio project ([#148](https://github.com/Matthi
 
 Any change to this boundary needs its own decision record.
 
+## Recently shipped
+
+`analysis-v14` is live, with Chrome extension `0.5.1`:
+
+- Dutch government and service scam lexicons ([#250](https://github.com/MatthiasBusscher/Maillume/issues/250)), plus concept-based rules for bank-helpdesk fraud, many other scam families, and spam ([#276](https://github.com/MatthiasBusscher/Maillume/pull/276)).
+- Homoglyph and Unicode-confusable lookalikes ([#233](https://github.com/MatthiasBusscher/Maillume/issues/233)).
+- Display-name spoofing ([#235](https://github.com/MatthiasBusscher/Maillume/issues/235)), Message-ID and computed DMARC alignment ([#231](https://github.com/MatthiasBusscher/Maillume/issues/231)), and disk-image attachments ([#234](https://github.com/MatthiasBusscher/Maillume/issues/234)). The extension now sends the sender display name.
+
+See [releases/analysis-v14.md](releases/analysis-v14.md) and [evaluation.md](evaluation.md) for the measured results and known gaps.
+
 ## Now: detection quality
 
 Detection quality is the main priority. Every detection change is measured against synthetic fixtures with paired legitimate hard negatives, and a release decision needs a fresh holdout written without reading the detector (see [evaluation.md](evaluation.md)).
 
 | Work | Issue | Status |
 | --- | --- | --- |
-| Dutch government and service scam lexicons | [#250](https://github.com/MatthiasBusscher/Maillume/issues/250) | In review together with broader concept-based scam and spam rules ([#276](https://github.com/MatthiasBusscher/Maillume/pull/276)) |
-| Homoglyph and Unicode-confusable lookalikes | [#233](https://github.com/MatthiasBusscher/Maillume/issues/233) | Implemented on a follow-up branch |
+| Fresh blind holdout for the shipped rules | — | Needed: the three blind holdouts so far have been inspected, and none scored the final `analysis-v14` combination |
 | Dutch statistical model | [#232](https://github.com/MatthiasBusscher/Maillume/issues/232) | Blocked on a licensed Dutch training corpus; [training-data.md](training-data.md) approves only the English MeAJOR v2 deposit |
 
 Rules raise coverage of known scam families, but blind holdouts keep finding new families, and Dutch spam is the weakest area. Reaching the release gates on unseen mail needs a layer that generalises, such as the Dutch statistical model or the on-device AI factor below.
-
-## Next: sender and attachment evidence
-
-These need new input fields or evidence types, so they change the public contract and the analysis version, and the extension and OpenAPI artifacts move with them. They are best shipped together as one version:
-
-- Display-name spoofing evidence ([#235](https://github.com/MatthiasBusscher/Maillume/issues/235)).
-- `.eml` Message-ID domain and computed DMARC alignment ([#231](https://github.com/MatthiasBusscher/Maillume/issues/231)).
-- Disk-image containers and remote-template attachments ([#234](https://github.com/MatthiasBusscher/Maillume/issues/234)).
 
 ## Releases and project hygiene
 
 - Regular tagged releases with changelogs ([#255](https://github.com/MatthiasBusscher/Maillume/issues/255)). Production images are already built per commit; tags and release notes would add readable milestones, including detection before/after numbers.
 - Contributor onboarding: apply the existing `good first issue` and `help wanted` labels ([#256](https://github.com/MatthiasBusscher/Maillume/issues/256)).
 - GitHub Discussions categories and a pinned welcome post ([#257](https://github.com/MatthiasBusscher/Maillume/issues/257)).
+- Extension releases: merge the new extension version to `main` before publishing it, because the deploy check requires the Chrome Web Store version to match `main` ([releases/analysis-v14.md](releases/analysis-v14.md)).
 
 ## Growth
 
