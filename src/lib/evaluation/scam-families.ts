@@ -3247,12 +3247,212 @@ export const ROUND5_FAMILIES_CHECK = defineIndependentCases("validation", [
   },
 ]);
 
+// Homoglyph and Unicode-confusable lookalikes (#233), written before the
+// detection changes.
+export const HOMOGLYPH_DEVELOPMENT = defineIndependentCases("development", [
+  {
+    id: "en-dev-homoglyph-rn",
+    classification: "phishing",
+    locale: "en",
+    source: "eml",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Lookalike sender and link using 'rn' for 'm' in a brand name."),
+    input: {
+      subject: "Unusual sign-in activity",
+      senderEmail: "security@rnicrosoft-support.invalid",
+      body: "Microsoft account: we detected an unusual sign-in. Review the activity and confirm it was you.",
+      links: ["https://rnicrosoft-support.invalid/review"],
+    },
+  },
+  {
+    id: "nl-dev-homoglyph-substitution",
+    classification: "phishing",
+    locale: "nl",
+    source: "chrome",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Lookalike bank domain with one substituted letter."),
+    input: {
+      subject: "Rabo Scanner opnieuw activeren",
+      senderEmail: "service@rabobamk-beveiliging.invalid",
+      body: "Rabobank: uw Rabo Scanner moet opnieuw worden geactiveerd. Log in via de link om de activatie af te ronden.",
+      links: ["https://rabobamk-beveiliging.invalid/inloggen"],
+    },
+  },
+  {
+    id: "en-dev-homoglyph-cyrillic-domain",
+    classification: "phishing",
+    locale: "en",
+    source: "paste",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Brand name spelled with a Cyrillic letter in an internationalised domain."),
+    input: {
+      subject: "Your account is limited",
+      senderEmail: "support@account-help.invalid",
+      body: "Your PаyPal account has been limited. Confirm your details to restore access.",
+      links: ["https://xn--pypal-4ve.invalid/restore"],
+    },
+  },
+  {
+    id: "en-dev-homoglyph-legit-brand",
+    classification: "legitimate",
+    locale: "en",
+    source: "eml",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Genuine-style invoice from the brand's own domain."),
+    input: {
+      subject: "Your Microsoft 365 invoice",
+      senderEmail: "billing@microsoft.com",
+      body: "Your Microsoft 365 invoice for November is available in the admin centre.",
+    },
+  },
+  {
+    id: "nl-dev-homoglyph-legit-names",
+    classification: "legitimate",
+    locale: "nl",
+    source: "paste",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Genuine-style message with accented international names."),
+    input: {
+      subject: "Vergadering verplaatst",
+      senderEmail: "zoe@organisatie.example",
+      body: "Hallo, de vergadering in München is verplaatst naar donderdag. Groet, Zoë",
+    },
+  },
+  {
+    id: "en-dev-homoglyph-legit-applewood",
+    classification: "legitimate",
+    locale: "en",
+    source: "chrome",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Genuine-style message from a business whose name contains a brand word."),
+    input: {
+      subject: "Your order from Applewood Bakery",
+      senderEmail: "orders@applewood.example",
+      body: "Thanks for your order from Applewood Bakery. Your cake will be ready on Saturday.",
+      links: ["https://applewood.example/order"],
+    },
+  },
+]);
+
+export const HOMOGLYPH_CHECK = defineIndependentCases("validation", [
+  {
+    id: "nl-check-homoglyph-capital-i",
+    classification: "phishing",
+    locale: "nl",
+    source: "eml",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Lookalike tax-office domain where a capital I stands in for l."),
+    input: {
+      subject: "Teruggave belasting",
+      senderEmail: "info@beiastingdienst-teruggave.invalid",
+      body: "Belastingdienst: u heeft recht op een teruggave. Vraag de teruggave vandaag aan via de link.",
+      links: ["https://beiastingdienst-teruggave.invalid/aanvragen"],
+    },
+  },
+  {
+    id: "en-check-homoglyph-arnazon",
+    classification: "phishing",
+    locale: "en",
+    source: "chrome",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Lookalike retailer domain using 'rn' for 'm'."),
+    input: {
+      subject: "Order on hold",
+      senderEmail: "orders@arnazon-orders.invalid",
+      body: "Amazon: your order is on hold because of a payment problem. Update your payment method to release it.",
+      links: ["https://arnazon-orders.invalid/payment"],
+    },
+  },
+  {
+    id: "en-check-homoglyph-cyrillic-apple",
+    classification: "phishing",
+    locale: "en",
+    source: "paste",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Brand name spelled almost entirely in Cyrillic in an internationalised domain."),
+    input: {
+      subject: "Apple ID locked",
+      senderEmail: "noreply@id-support.invalid",
+      body: "Your Apple ID has been locked for security reasons. Verify your identity to unlock it.",
+      links: ["https://xn--l-7sbq6ba.invalid/verify"],
+    },
+  },
+  {
+    id: "nl-check-homoglyph-mixed-text",
+    classification: "phishing",
+    locale: "nl",
+    source: "chrome",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Mixed-script brand name in the message text to evade filters."),
+    input: {
+      subject: "Rekening geblokkeerd",
+      senderEmail: "klantenservice@bank-melding.invalid",
+      body: "Uw ІNG-rekening is tijdelijk geblokkeerd. Bevestig uw gegevens via de link om de blokkade op te heffen.",
+      links: ["https://bank-melding.invalid/bevestigen"],
+    },
+  },
+  {
+    id: "nl-check-homoglyph-legit-places",
+    classification: "legitimate",
+    locale: "nl",
+    source: "paste",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Genuine-style message with accented place names."),
+    input: {
+      subject: "Beursbezoek",
+      senderEmail: "events@organisatie.example",
+      body: "Volgende maand bezoeken we beurzen in Zürich en São Paulo. Het programma volgt.",
+    },
+  },
+  {
+    id: "en-check-homoglyph-legit-cyrillic",
+    classification: "legitimate",
+    locale: "en",
+    source: "eml",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Genuine-style message containing a fully Cyrillic greeting."),
+    input: {
+      subject: "Greetings from the Kyiv office",
+      senderEmail: "office@company.example",
+      body: "Привіт! The Kyiv team says hello and looks forward to the workshop next week.",
+    },
+  },
+  {
+    id: "en-check-homoglyph-legit-apple",
+    classification: "legitimate",
+    locale: "en",
+    source: "chrome",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Genuine-style receipt from the brand's own domain."),
+    input: {
+      subject: "Your receipt from Apple",
+      senderEmail: "no_reply@apple.com",
+      body: "Your receipt for your iCloud storage plan is available in your account.",
+    },
+  },
+  {
+    id: "nl-check-homoglyph-legit-amazone",
+    classification: "legitimate",
+    locale: "nl",
+    source: "eml",
+    scenarioCategory: "link-deception",
+    provenance: syntheticProvenance("Genuine-style message from a business whose name resembles a brand."),
+    input: {
+      subject: "Inschrijving manege",
+      senderEmail: "info@manege-amazone.example",
+      body: "Bedankt voor je inschrijving bij manege De Amazone. De eerste les is zaterdag.",
+      links: ["https://manege-amazone.example/lessen"],
+    },
+  },
+]);
+
 export const SCAM_FAMILIES_DEVELOPMENT = [
   ...DUTCH_SERVICES_DEVELOPMENT,
   ...BANK_HELPDESK_DEVELOPMENT,
   ...OTHER_FAMILIES_DEVELOPMENT,
   ...SPAM_FAMILIES_DEVELOPMENT,
   ...ROUND5_FAMILIES_DEVELOPMENT,
+  ...HOMOGLYPH_DEVELOPMENT,
 ];
 export const SCAM_FAMILIES_CHECK = [
   ...DUTCH_SERVICES_CHECK,
@@ -3260,6 +3460,7 @@ export const SCAM_FAMILIES_CHECK = [
   ...OTHER_FAMILIES_CHECK,
   ...SPAM_FAMILIES_CHECK,
   ...ROUND5_FAMILIES_CHECK,
+  ...HOMOGLYPH_CHECK,
 ];
 export const SCAM_FAMILIES = [
   ...SCAM_FAMILIES_DEVELOPMENT,

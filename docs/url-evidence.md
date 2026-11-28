@@ -23,6 +23,19 @@ factor and remains low risk by itself. Likewise, a hosted page or unrelated
 sender/destination pair is only scored by the new contextual rules when the
 message also contains a sensitive request.
 
+Brand-lookalike checks compare a visual skeleton of each domain token with the
+brand list (`src/lib/analysis/confusables.ts`): punycode labels are decoded,
+common Cyrillic and Greek lookalike letters map to Latin, the existing digit
+swaps apply (`paypa1`), and `rn`/`vv` read as `m`/`w`. Brands of seven or more
+letters also match at one swap of adjacent letters or one substitution between
+letters that look alike (m/n, i/l, u/v, c/e, o/a), so `rabobamk` matches but an
+unrelated business name one letter away does not. Brand mentions in message
+text are read through the same letter mapping, and a word that mixes Latin with
+Cyrillic or Greek letters adds the existing `obfuscation` factor (unit symbols
+such as μ and Ω are ignored). The letter table is a small hand-picked subset,
+not a copy of Unicode's confusables data. Like punycode, these are supporting
+signals rather than standalone proof.
+
 The implementation compares registrable domains, so ordinary same-site
 subdomains do not become mismatches. A path ending in `.zip` is not treated as
 a `.zip` hostname.

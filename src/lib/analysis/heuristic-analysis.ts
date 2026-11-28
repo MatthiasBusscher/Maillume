@@ -6,6 +6,7 @@ import type {
 } from "../types";
 import { ensureAnalysisEnvelope } from "./analysis-envelope";
 import { collectBankHelpdeskEvidence } from "./bank-helpdesk";
+import { hasMixedScriptWord } from "./confusables";
 import { collectScamConceptEvidence } from "./scam-concepts";
 import {
   collectSpamConceptEvidence,
@@ -708,7 +709,9 @@ export function collectHeuristicEvidence(
 
   if (mentionsKnownBrand(messageContent)) evidence.add("brand_mention");
   if (hasExcessiveFormattingPressure(messageContent)) evidence.add("format_pressure");
-  if (hasObfuscatedSpamWords(messageContent)) evidence.add("obfuscation");
+  if (hasObfuscatedSpamWords(messageContent) || hasMixedScriptWord(messageContent)) {
+    evidence.add("obfuscation");
+  }
   if (envelope.body.trim().length < 80) evidence.add("little_context");
   if (
     envelope.attachmentRiskTypes.includes("executable")

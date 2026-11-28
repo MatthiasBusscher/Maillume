@@ -193,6 +193,19 @@ A Dutch statistical model (issue #232) is still the better long-term fix for
 spam. It needs a licensed Dutch training corpus, which `docs/training-data.md`
 does not yet approve.
 
+### Homoglyph lookalikes (#233)
+
+Development (3 lookalike phishing, 3 genuine) and check (4 + 4) cases cover
+`rn`-for-`m` domains, one-letter bank and tax-office lookalikes, brand names
+spelled with Cyrillic letters inside punycode domains, and mixed-script brand
+names in text; genuine cases use accented international names, a fully
+Cyrillic greeting, and business names that contain or resemble a brand word.
+Before: development 0/3 and check 2/4 caught. After: 3/3 and 4/4, all genuine
+cases low. A first version flagged "μg"/"kΩ" as mixed script and a business
+called "Netflux" as a lookalike; unit letters are now ignored and one-letter
+matches require a visually similar letter pair. Those cases are asserted low in
+`scam-families.test.ts` and `confusables.test.ts`.
+
 ### Scam-awareness messages
 
 Genuine fraud warnings describe the scam they warn about, which the concept

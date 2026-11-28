@@ -3,6 +3,12 @@ import {
   getRegistrableDomain,
   type EvidenceId,
 } from "./evidence";
+import {
+  decodePunycodeLabel,
+  domainTokenSkeleton,
+  isVisualSubstitution,
+  toLatinLookalikes,
+} from "./confusables";
 
 const MAX_INSPECTED_URL_LENGTH = 4_096;
 const MAX_NESTED_VALUE_LENGTH = 2_048;
@@ -168,15 +174,22 @@ export function inspectUrl(value: string): UrlInspection {
 }
 
 export function getClaimedBrands(content: string): string[] {
+  // Read brand names through lookalike letters, so "P\u0430yPal" still counts.
+  const latin = toLatinLookalikes(content);
   return Object.keys(BRAND_DOMAINS).filter((brand) =>
-    new RegExp(`\\b${escapeRegExp(brand)}\\b`, "i").test(content),
+    new RegExp(`\\b${escapeRegExp(brand)}\\b`, "i").test(latin),
   );
 }
 
 export function looksLikeBrandDomainImpersonation(domain: string): boolean {
   const registrable = getRegistrableDomain(domain);
   if (!registrable) return false;
-  const tokens = registrable.split(/[^a-z0-9]+/i);
+  const tokens = registrable
+    .split(".")
+    .map(decodePunycodeLabel)
+    .join(".")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
 
   return Object.entries(BRAND_DOMAINS).some(([brand, officialDomains]) =>
     tokens.some((token) => isBrandTokenLookalike(token, brand))
@@ -268,16 +281,31 @@ function extractSenderDomain(sender: string): string | null {
 }
 
 function isBrandTokenLookalike(token: string, brand: string): boolean {
-  if (token === brand) return true;
+  if (token.toLowerCase() === brand) return true;
   if (brand.length < 5) return false;
 
-  return token
-    .replace(/0/g, "o")
-    .replace(/1/g, "l")
-    .replace(/3/g, "e")
-    .replace(/4/g, "a")
-    .replace(/5/g, "s")
-    .replace(/7/g, "t") === brand;
+  const skeleton = domainTokenSkeleton(token);
+  if (skeleton === brand) return true;
+  // Longer brands also match at one lookalike substitution or one swap.
+  return brand.length >= 7 && isOneEditAway(skeleton, brand);
+}
+
+function isOneEditAway(candidate: string, brand: string): boolean {
+  if (candidate.length !== brand.length) return false;
+  const differences: number[] = [];
+  for (let index = 0; index < brand.length; index += 1) {
+    if (candidate[index] !== brand[index]) differences.push(index);
+    if (differences.length > 2) return false;
+  }
+  if (differences.length === 1) {
+    const [index] = differences;
+    return isVisualSubstitution(candidate[index], brand[index]);
+  }
+  const [first, second] = differences;
+  return differences.length === 2
+    && second === first + 1
+    && candidate[first] === brand[second]
+    && candidate[second] === brand[first];
 }
 
 function escapeRegExp(value: string): string {
