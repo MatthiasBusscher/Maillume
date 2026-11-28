@@ -2,7 +2,7 @@
 
 ## Product Questions
 
-Search the [documentation](docs/architecture.md) and existing [GitHub issues](https://github.com/MatthiasBusscher/Maillume/issues) first. After the repository becomes public, use GitHub Discussions for setup questions and ideas that are not yet actionable bugs.
+Search the [documentation](docs/architecture.md) and existing [GitHub issues](https://github.com/MatthiasBusscher/Maillume/issues) first. Use [GitHub Discussions](https://github.com/MatthiasBusscher/Maillume/discussions) for setup questions and ideas that are not yet actionable bugs.
 
 Use the provided issue forms for reproducible bugs, false results, and feature proposals. Include the Maillume version, browser, input method, expected behavior, and safe reproduction steps.
 
