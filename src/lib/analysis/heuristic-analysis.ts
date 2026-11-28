@@ -33,6 +33,7 @@ import { collectFeedEvidence } from "./feed-evidence";
 import {
   collectUrlEvidence,
   getClaimedBrands,
+  getDisplayNameBrandMismatches,
   looksLikeBrandDomainImpersonation,
 } from "./url-evidence";
 import {
@@ -195,6 +196,8 @@ const PAYMENT_REQUEST_PATTERNS = [
 ];
 const PAYMENT_REQUEST_SUPPRESSIONS = [
   /\b(?:payment|transfer).{0,32}(?:received|completed|complete|receipt|already processed)\b/i,
+  /\b(?:you (?:sent|made) a payment|payment sent|receipt for your payment)\b/i,
+  /\b(?:je hebt|u heeft|u hebt)\b.{0,48}\bbetaald\b|\bbetaling verstuurd\b/i,
   /\b(?:received|completed|processed).{0,24}(?:payment|transfer)\b/i,
   /\bno (?:payment|fee|further action) is required\b/i,
   /\b(?:betaling|overschrijving).{0,32}(?:ontvangen|afgerond|voltooid|bewijs)\b/i,
@@ -716,6 +719,7 @@ export function collectHeuristicEvidence(
   if (
     envelope.attachmentRiskTypes.includes("executable")
     || envelope.attachmentRiskTypes.includes("double_extension")
+    || envelope.attachmentRiskTypes.includes("disk_image")
   ) evidence.add("dangerous_attachment");
   if (envelope.attachmentRiskTypes.includes("macro_enabled")) {
     evidence.add("macro_enabled_attachment");
@@ -740,6 +744,9 @@ export function collectHeuristicEvidence(
   }
 
   if (envelope.senderEmail) addSenderEvidence(envelope.senderEmail, links, evidence);
+  if (getDisplayNameBrandMismatches(envelope.senderName, envelope.senderEmail).length > 0) {
+    evidence.add("display_name_brand_mismatch");
+  }
   if (envelope.emailAuthentication) {
     addAuthenticationEvidence(envelope.emailAuthentication, evidence);
   }
@@ -1030,7 +1037,15 @@ function addAuthenticationEvidence(
   authentication: EmailAuthenticationSummary,
   evidence: Set<EvidenceId>,
 ) {
-  const { spf, dkim, dmarc, replyToMismatch, returnPathMismatch } = authentication;
+  const {
+    spf,
+    dkim,
+    dmarc,
+    replyToMismatch,
+    returnPathMismatch,
+    messageIdMismatch,
+    dmarcAlignment,
+  } = authentication;
   // DMARC passing means the provider tied the message to the sender domain, which is the
   // ordinary explanation for a failed SPF check on forwarded or mailing-list mail. It
   // suppresses the weaker signals below rather than lowering the score.
@@ -1046,6 +1061,16 @@ function addAuthenticationEvidence(
   // are usually sent from a domain that passes its own authentication.
   if (replyToMismatch) evidence.add("reply_to_mismatch");
   if (returnPathMismatch && !alignedByDmarc) evidence.add("return_path_mismatch");
+
+  // Passing SPF or DKIM for an unrelated domain is how display spoofing passes checks.
+  if (dmarcAlignment === "misaligned" && !alignedByDmarc) {
+    evidence.add("authentication_not_aligned");
+  }
+  // Mailing services often use their own Message-ID domain, so this is only a small
+  // caution and never counts when alignment or DMARC confirms the sender.
+  if (messageIdMismatch && dmarcAlignment !== "aligned" && !alignedByDmarc) {
+    evidence.add("message_id_mismatch");
+  }
 }
 
 function getSenderDomain(sender: string): string | null {

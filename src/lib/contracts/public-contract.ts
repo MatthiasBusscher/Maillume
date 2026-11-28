@@ -7,7 +7,7 @@
  */
 export const PUBLIC_CONTRACT = {
   analysis: {
-    pipelineVersion: "analysis-v13",
+    pipelineVersion: "analysis-v14",
     envelopeVersion: "analysis-envelope-v2",
     apiVersion: "v1",
     sources: ["paste", "screenshot", "eml", "chrome"],
@@ -21,7 +21,8 @@ export const PUBLIC_CONTRACT = {
     emailAuthenticationVerdicts: [
       "pass", "fail", "softfail", "neutral", "none", "temperror", "permerror",
     ],
-    attachmentRiskTypes: ["executable", "macro_enabled", "double_extension"],
+    attachmentRiskTypes: ["executable", "macro_enabled", "double_extension", "disk_image"],
+    dmarcAlignments: ["aligned", "misaligned"],
   },
   extension: {
     officialId: "bjiiailjalkfjimkjdikoockjlnjolle",
@@ -41,7 +42,7 @@ export const PUBLIC_CONTRACT = {
     senderNameCharacters: 160,
     linkItems: 20,
     linkCharacters: 2_048,
-    attachmentRiskItems: 3,
+    attachmentRiskItems: 4,
     defaultAnalysisRequestBytes: 32 * 1024,
     maxConfiguredAnalysisRequestBytes: 256 * 1024,
     screenshotBytes: 5 * 1024 * 1024,
@@ -94,7 +95,7 @@ export const OPENAPI_SCHEMA_FRAGMENTS = {
       source: { type: "string", enum: analysis.sources },
       subject: { type: "string", maxLength: limits.subjectCharacters },
       senderEmail: { type: "string", maxLength: limits.senderEmailCharacters },
-      senderName: { type: "string", maxLength: limits.senderNameCharacters, description: "The sender display name shown by the mail client. Accepted for forward compatibility; analysis-v13 does not use it." },
+      senderName: { type: "string", maxLength: limits.senderNameCharacters, description: "The sender display name shown by the mail client, without the address." },
       locale: { type: "string", enum: analysis.locales, default: "en" },
       evidenceTruncated: { type: "boolean", default: false },
       body: { type: "string", minLength: 1, maxLength: limits.scanBodyCharacters },
@@ -132,6 +133,8 @@ export const OPENAPI_SCHEMA_FRAGMENTS = {
           dmarc: { type: "string", enum: analysis.emailAuthenticationVerdicts },
           replyToMismatch: { type: "boolean", description: "The Reply-To registrable domain differs from the sender's." },
           returnPathMismatch: { type: "boolean", description: "The Return-Path registrable domain differs from the sender's." },
+          messageIdMismatch: { type: "boolean", description: "The Message-ID registrable domain differs from the sender's." },
+          dmarcAlignment: { type: "string", enum: analysis.dmarcAlignments, description: "Whether a passing SPF or DKIM identity aligns with the sender's registrable domain, computed by the client." },
         },
       },
     },

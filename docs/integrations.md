@@ -14,9 +14,12 @@ Content-Type: application/json
   "source": "paste",
   "subject": "Optional subject",
   "senderEmail": "sender@example.test",
+  "senderName": "Optional display name",
   "body": "Message text"
 }
 ```
+
+`senderName` is the display name a mail client shows next to the address (at most 160 characters). When it is absent and `senderEmail` is written as `Name <address>`, the name is taken from there. A display name that claims a known brand the sender address does not belong to adds `display_name_brand_mismatch` evidence. For `.eml` scans the client may also send `emailAuthentication.messageIdMismatch` and `emailAuthentication.dmarcAlignment` (`aligned` or `misaligned`), computed locally from the headers; header text is never sent.
 
 The response uses the same `AnalyzeResponse` envelope as the scanner. Each client may make `ANALYSIS_REQUEST_LIMIT` requests per `ANALYSIS_REQUEST_WINDOW_SECONDS` (default 20 per minute) and `ANALYSIS_DAILY_REQUEST_LIMIT` requests per 24 hours (default 300). A `429` response with `Retry-After` indicates one of those limits or temporary analysis capacity. Production also applies Cloudflare edge limits in front of the application.
 
@@ -32,6 +35,7 @@ The official Manifest V3 extension for Chrome 116+ is available in the [Chrome W
 - There are no persistent Gmail or Outlook host permissions and no content script.
 - Optional host access is requested on the first **Analyze message** click, only for the chosen deployment (`https://app.maillume.io` by default). Choosing another deployment in Settings removes access to the previous one.
 - The extension sends its official extension ID, version, and accepted analysis versions with each request. The server returns `426` for a known incompatible client; `/api/v1/capabilities` publishes the compatibility contract.
+- Extension `0.5.1` adds `analysis-v14` and sends the sender display name. An `analysis-v13` server must accept `senderName` before `0.5.1` is used against it (#280), and `0.5.1` must be published and installed **before** an `analysis-v14` server is deployed: until then, installed `0.5.0` copies receive `426`.
 - Extension `0.5.0` and later need no account. They store only a non-default deployment URL in extension-local storage and remove credentials left by the account-based `0.4.x` releases on start-up.
 - Captured text crosses to the tab-specific panel through a one-time in-memory handoff, and message content and results are never written to extension storage.
 - Chrome requests identify their canonical source as `chrome`, so extension usage appears as the `chrome` input mode in the anonymous daily scan counts.

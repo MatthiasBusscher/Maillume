@@ -14,7 +14,7 @@ function main() {
     ].join("\n"),
     senderEmail: "alerts@bank.test",
   });
-  assert.deepEqual(provider, { spf: "pass", dkim: "pass", dmarc: "pass" });
+  assert.deepEqual(provider, { spf: "pass", dkim: "pass", dmarc: "pass", dmarcAlignment: "aligned" });
 
   // A folded header must be unfolded before the verdicts are read.
   const folded = summarizeEmailAuthentication({

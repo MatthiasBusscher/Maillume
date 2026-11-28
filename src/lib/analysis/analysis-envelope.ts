@@ -1,3 +1,4 @@
+import { PUBLIC_CONTRACT } from "../contracts/public-contract";
 import {
   ANALYSIS_ENVELOPE_VERSION,
   isEmailAuthenticationVerdict,
@@ -18,6 +19,7 @@ export function createAnalysisEnvelope(
 ): AnalysisEnvelope {
   const subject = normalizeOptionalText(input.subject);
   const senderEmail = normalizeOptionalText(input.senderEmail);
+  const senderName = normalizeSenderName(input.senderName, senderEmail);
   const body = normalizeBody(input.body);
   const links = normalizeLinks([
     ...(input.links ?? []),
@@ -34,6 +36,7 @@ export function createAnalysisEnvelope(
     locale: normalizeLocale(input.locale),
     ...(subject ? { subject } : {}),
     ...(senderEmail ? { senderEmail } : {}),
+    ...(senderName ? { senderName } : {}),
     body,
     links,
     linkPairs,
@@ -85,16 +88,33 @@ function normalizeEmailAuthentication(
     const verdict = summary[method];
     if (isEmailAuthenticationVerdict(verdict)) normalized[method] = verdict;
   }
-  for (const flag of ["replyToMismatch", "returnPathMismatch"] as const) {
+  for (const flag of ["replyToMismatch", "returnPathMismatch", "messageIdMismatch"] as const) {
     if (typeof summary[flag] === "boolean") normalized[flag] = summary[flag];
+  }
+  if (summary.dmarcAlignment === "aligned" || summary.dmarcAlignment === "misaligned") {
+    normalized.dmarcAlignment = summary.dmarcAlignment;
   }
 
   return Object.keys(normalized).length > 0 ? normalized : undefined;
 }
 
 function normalizeAttachmentRiskTypes(types: AttachmentRiskType[]): AttachmentRiskType[] {
-  const allowed = new Set<AttachmentRiskType>(["executable", "macro_enabled", "double_extension"]);
+  const allowed = new Set<AttachmentRiskType>(PUBLIC_CONTRACT.analysis.attachmentRiskTypes);
   return Array.from(new Set(types.filter((type) => allowed.has(type)))).sort();
+}
+
+/**
+ * The display name, from the dedicated field or from a pasted "Name <address>"
+ * sender. Bounded and stripped of quotes; never the address itself.
+ */
+function normalizeSenderName(
+  value: string | undefined,
+  senderEmail: string | undefined,
+): string | undefined {
+  const fromAddress = senderEmail?.match(/^\s*"?([^"<]*?)"?\s*<[^>]+>\s*$/)?.[1];
+  const candidate = normalizeOptionalText(value ?? fromAddress);
+  if (!candidate || candidate.includes("@")) return undefined;
+  return candidate.slice(0, PUBLIC_CONTRACT.limits.senderNameCharacters);
 }
 
 function normalizeLocale(locale: AnalysisLocale | undefined): AnalysisLocale {

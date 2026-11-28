@@ -43,6 +43,7 @@ export function validateAnalyzeRequest(payload: unknown): ValidationResult {
   const source = data.source;
   const subject = normalizeOptionalString(data.subject);
   const senderEmail = normalizeOptionalString(data.senderEmail);
+  const senderName = normalizeOptionalString(data.senderName);
   const body = normalizeRequiredString(data.body);
   const locale = data.locale;
   const links = normalizeLinks(data.links);
@@ -70,14 +71,10 @@ export function validateAnalyzeRequest(payload: unknown): ValidationResult {
     fieldErrors.senderEmail = "Sender email is too long.";
   }
 
-  // Extension 0.5.1 sends the display name for analysis-v14. This version accepts
-  // and bounds it but does not use it, so newer clients keep working.
-  const senderName = data.senderName;
-  if (
-    senderName !== undefined
-    && (typeof senderName !== "string" || senderName.length > PUBLIC_CONTRACT.limits.senderNameCharacters)
-  ) {
-    fieldErrors.senderName = "Sender name is invalid or too long.";
+  if (data.senderName !== undefined && typeof data.senderName !== "string") {
+    fieldErrors.senderName = "Sender name must be text.";
+  } else if (senderName && senderName.length > PUBLIC_CONTRACT.limits.senderNameCharacters) {
+    fieldErrors.senderName = "Sender name is too long.";
   }
 
   if (subject && subject.length > PUBLIC_CONTRACT.limits.subjectCharacters) {
@@ -123,6 +120,7 @@ export function validateAnalyzeRequest(payload: unknown): ValidationResult {
       locale: (typeof locale === "string" ? locale : "en") as AnalysisLocale,
       subject,
       senderEmail,
+      senderName,
       body,
       links: links ?? undefined,
       linkPairs: linkPairs ?? undefined,
@@ -141,8 +139,8 @@ function normalizeEmailAuthentication(
 
   const record = value as Record<string, unknown>;
   const verdictFields = ["spf", "dkim", "dmarc"] as const;
-  const booleanFields = ["replyToMismatch", "returnPathMismatch"] as const;
-  const allowed = new Set<string>([...verdictFields, ...booleanFields]);
+  const booleanFields = ["replyToMismatch", "returnPathMismatch", "messageIdMismatch"] as const;
+  const allowed = new Set<string>([...verdictFields, ...booleanFields, "dmarcAlignment"]);
   if (Object.keys(record).some((key) => !allowed.has(key))) return null;
 
   const summary: EmailAuthenticationSummary = {};
@@ -159,6 +157,12 @@ function normalizeEmailAuthentication(
     if (flag === undefined) continue;
     if (typeof flag !== "boolean") return null;
     summary[field] = flag;
+  }
+
+  const alignment = record.dmarcAlignment;
+  if (alignment !== undefined) {
+    if (alignment !== "aligned" && alignment !== "misaligned") return null;
+    summary.dmarcAlignment = alignment;
   }
 
   return summary;

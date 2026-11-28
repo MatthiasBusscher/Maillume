@@ -27,6 +27,7 @@ export type EmailLinkPair = {
 };
 
 export type AttachmentRiskType = (typeof PUBLIC_CONTRACT.analysis.attachmentRiskTypes)[number];
+export type DmarcAlignment = (typeof PUBLIC_CONTRACT.analysis.dmarcAlignments)[number];
 
 export const EMAIL_AUTHENTICATION_VERDICTS = PUBLIC_CONTRACT.analysis.emailAuthenticationVerdicts;
 
@@ -42,6 +43,8 @@ export type EmailAuthenticationSummary = {
   dmarc?: EmailAuthenticationVerdict;
   replyToMismatch?: boolean;
   returnPathMismatch?: boolean;
+  messageIdMismatch?: boolean;
+  dmarcAlignment?: DmarcAlignment;
 };
 
 export function isEmailAuthenticationVerdict(value: unknown): value is EmailAuthenticationVerdict {
@@ -52,7 +55,6 @@ export function isEmailAuthenticationVerdict(value: unknown): value is EmailAuth
 export type EmailAnalysisInput = {
   subject?: string;
   senderEmail?: string;
-  /** Accepted for forward compatibility; not used by analysis-v13. */
   senderName?: string;
   body: string;
   locale?: AnalysisLocale;
@@ -94,6 +96,7 @@ export type AnalysisEnvelope = {
   locale: AnalysisLocale;
   subject?: string;
   senderEmail?: string;
+  senderName?: string;
   body: string;
   links: string[];
   linkPairs: EmailLinkPair[];

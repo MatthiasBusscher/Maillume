@@ -21,6 +21,7 @@ export function buildAiAnalysisUserPrompt(input: EmailAnalysisInput): string {
     JSON.stringify({
       subject: input.subject ?? null,
       senderEmail: input.senderEmail ?? null,
+      senderName: input.senderName ?? null,
       body: input.body,
       links: input.links ?? [],
       linkPairs: input.linkPairs ?? [],

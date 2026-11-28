@@ -17,6 +17,8 @@ import {
   SCAM_FAMILIES_DEVELOPMENT,
   SPAM_FAMILIES_CHECK,
   SPAM_FAMILIES_DEVELOPMENT,
+  V14_EVIDENCE_CHECK,
+  V14_EVIDENCE_DEVELOPMENT,
 } from "./scam-families";
 
 assert.equal(DUTCH_SERVICES_DEVELOPMENT.length, 15);
@@ -31,6 +33,8 @@ assert.equal(ROUND5_FAMILIES_DEVELOPMENT.length, 34);
 assert.equal(ROUND5_FAMILIES_CHECK.length, 34);
 assert.equal(HOMOGLYPH_DEVELOPMENT.length, 6);
 assert.equal(HOMOGLYPH_CHECK.length, 8);
+assert.equal(V14_EVIDENCE_DEVELOPMENT.length, 7);
+assert.equal(V14_EVIDENCE_CHECK.length, 8);
 assert.equal(new Set(SCAM_FAMILIES.map((item) => item.id)).size, SCAM_FAMILIES.length);
 
 for (const item of [...DUTCH_SERVICES_DEVELOPMENT, ...DUTCH_SERVICES_CHECK]) {
@@ -63,6 +67,8 @@ for (const family of [
   ROUND5_FAMILIES_CHECK,
   HOMOGLYPH_DEVELOPMENT,
   HOMOGLYPH_CHECK,
+  V14_EVIDENCE_DEVELOPMENT,
+  V14_EVIDENCE_CHECK,
 ]) {
   const phishing = family.filter((item) => item.classification !== "legitimate").length;
   const legitimate = family.filter((item) => item.classification === "legitimate").length;
@@ -78,8 +84,25 @@ for (const family of [BANK_HELPDESK_DEVELOPMENT, BANK_HELPDESK_CHECK, OTHER_FAMI
 
 // The development set is the tuning target, so every case must stay correct.
 // The check set is reported by eval:heuristic and is not asserted here.
+// Sender and attachment signals (analysis-v14) are supporting evidence: on a
+// message with no request they must appear, but they do not decide alone.
+const V14_SIGNALS = new Set([
+  "display_name_brand_mismatch",
+  "authentication_not_aligned",
+  "message_id_mismatch",
+  "dangerous_attachment",
+]);
+const v14DevelopmentIds = new Set(V14_EVIDENCE_DEVELOPMENT.map((item) => item.id));
+
 for (const item of SCAM_FAMILIES_DEVELOPMENT) {
   const result = analyzeEmailHeuristic(createAnalysisEnvelope(item.input, item.source));
+  if (v14DevelopmentIds.has(item.id) && item.classification === "phishing") {
+    assert.ok(
+      result.score_factors.some((factor) => V14_SIGNALS.has(factor.id)),
+      `${item.id} must carry a sender or attachment signal`,
+    );
+    continue;
+  }
   if (item.classification === "legitimate") {
     assert.equal(result.risk_level, "low", `${item.id} must stay low risk`);
   } else {

@@ -2,6 +2,7 @@ import { getDomain } from "tldts";
 
 import {
   isEmailAuthenticationVerdict,
+  type DmarcAlignment,
   type EmailAuthenticationSummary,
   type EmailAuthenticationVerdict,
 } from "../types";
@@ -27,6 +28,7 @@ export function summarizeEmailAuthentication(input: {
   senderEmail?: string;
   replyTo?: string;
   returnPath?: string;
+  messageId?: string;
 }): EmailAuthenticationSummary | undefined {
   const summary: EmailAuthenticationSummary = {};
 
@@ -50,9 +52,37 @@ export function summarizeEmailAuthentication(input: {
     const returnPathDomain = getEmailDomain(input.returnPath);
     if (replyToDomain) summary.replyToMismatch = replyToDomain !== senderDomain;
     if (returnPathDomain) summary.returnPathMismatch = returnPathDomain !== senderDomain;
+    const messageIdDomain = getEmailDomain(input.messageId?.replace(/[<>]/g, ""));
+    if (messageIdDomain) summary.messageIdMismatch = messageIdDomain !== senderDomain;
+    const alignment = computeAlignment(input.rawHeaders, senderDomain);
+    if (alignment) summary.dmarcAlignment = alignment;
   }
 
   return Object.keys(summary).length > 0 ? summary : undefined;
+}
+
+/**
+ * Relaxed DMARC-style alignment: a passing DKIM signature domain (header.d) or a
+ * passing SPF envelope domain (smtp.mailfrom) shares the sender's registrable
+ * domain. Unknown when no passing identity is recorded.
+ */
+function computeAlignment(rawHeaders: string, senderDomain: string): DmarcAlignment | undefined {
+  const passingDomains: string[] = [];
+  const header = collectHeaderValues(rawHeaders, AUTHENTICATION_RESULT_HEADERS)[0];
+  if (!header) return undefined;
+
+  for (const clause of header.split(";")) {
+    const method = clause.match(/\b(spf|dkim)\s*=\s*([a-z]+)/i);
+    if (!method || method[2].toLowerCase() !== "pass") continue;
+    const identity = method[1].toLowerCase() === "dkim"
+      ? clause.match(/\bheader\.(?:d|i)\s*=\s*@?([^\s;]+)/i)?.[1]
+      : clause.match(/\bsmtp\.mailfrom\s*=\s*([^\s;]+)/i)?.[1];
+    const domain = getEmailDomain(identity?.includes("@") ? identity : identity && `x@${identity}`);
+    if (domain) passingDomains.push(domain);
+  }
+
+  if (passingDomains.length === 0) return undefined;
+  return passingDomains.includes(senderDomain) ? "aligned" : "misaligned";
 }
 
 function readMethodVerdicts(headerValue: string): Array<[AuthenticationMethod, EmailAuthenticationVerdict]> {

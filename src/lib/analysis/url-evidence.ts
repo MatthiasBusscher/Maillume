@@ -33,25 +33,25 @@ const HOSTED_PAGE_DOMAINS = new Set([
 ]);
 
 export const BRAND_DOMAINS: Record<string, string[]> = {
-  amazon: ["amazon.com"],
-  apple: ["apple.com"],
+  amazon: ["amazon.com", "amazon.nl", "amazon.de", "amazon.co.uk", "amazon.fr", "amazon.es", "amazon.it", "amazon.com.be"],
+  apple: ["apple.com", "icloud.com"],
   belastingdienst: ["belastingdienst.nl"],
   cjib: ["cjib.nl"],
-  dhl: ["dhl.com"],
+  dhl: ["dhl.com", "dhl.nl", "dhl.de", "dhlparcel.nl"],
   digid: ["digid.nl"],
-  facebook: ["facebook.com", "meta.com"],
+  facebook: ["facebook.com", "facebookmail.com", "meta.com"],
   fedex: ["fedex.com"],
-  google: ["google.com"],
+  google: ["google.com", "google.nl", "gmail.com"],
   ics: ["icsbusiness.nl", "icscards.nl"],
-  ing: ["ing.nl"],
+  ing: ["ing.nl", "ing.com", "ing.be"],
   instagram: ["instagram.com", "meta.com"],
   mcafee: ["mcafee.com"],
   mijnoverheid: ["mijnoverheid.nl"],
-  microsoft: ["microsoft.com", "office.com", "outlook.com"],
+  microsoft: ["microsoft.com", "office.com", "outlook.com", "microsoftonline.com", "live.com"],
   netflix: ["netflix.com"],
   norton: ["norton.com"],
-  paypal: ["paypal.com"],
-  postnl: ["postnl.nl"],
+  paypal: ["paypal.com", "paypal.nl", "paypal.de"],
+  postnl: ["postnl.nl", "postnl.com"],
   rabobank: ["rabobank.nl"],
   ups: ["ups.com"],
   uwv: ["uwv.nl"],
@@ -178,6 +178,22 @@ export function getClaimedBrands(content: string): string[] {
   const latin = toLatinLookalikes(content);
   return Object.keys(BRAND_DOMAINS).filter((brand) =>
     new RegExp(`\\b${escapeRegExp(brand)}\\b`, "i").test(latin),
+  );
+}
+
+/**
+ * Brands a sender display name claims but the sender's registrable domain does
+ * not belong to. A missing name or a name without a known brand claims nothing.
+ */
+export function getDisplayNameBrandMismatches(
+  senderName: string | undefined,
+  senderEmail: string | undefined,
+): string[] {
+  if (!senderName || !senderEmail) return [];
+  const senderDomain = getRegistrableDomain(extractSenderDomain(senderEmail) ?? "");
+  if (!senderDomain) return [];
+  return getClaimedBrands(senderName).filter((brand) =>
+    !(BRAND_DOMAINS[brand] ?? []).includes(senderDomain),
   );
 }
 
