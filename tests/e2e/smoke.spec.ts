@@ -113,7 +113,7 @@ test("explicit locale routes stay authoritative across navigation", async ({ pag
   expect(await apiResponse.json()).toEqual({
     status: "ok",
     revision: "development",
-    analysis_version: "analysis-v13",
+    analysis_version: "analysis-v14",
   });
 });
 
@@ -464,7 +464,7 @@ test("risk meter color follows the evidence-derived level instead of fixed score
         },
         analysis_mode: "heuristic",
         analysis_provider: "heuristic",
-        analysis_version: "analysis-v13",
+        analysis_version: "analysis-v14",
         disclaimer: "Automated assessment.",
         privacy: { stored: false, retention: "not_stored", message: "Not stored." },
       },
@@ -507,7 +507,7 @@ test("scanner rejects malformed evidence coverage instead of rendering a partial
         },
         analysis_mode: "heuristic",
         analysis_provider: "heuristic",
-        analysis_version: "analysis-v13",
+        analysis_version: "analysis-v14",
         disclaimer: "Automated assessment.",
         privacy: { stored: false, retention: "not_stored", message: "Not stored." },
       },
@@ -616,7 +616,7 @@ test("optional feedback sends labels without scan content", async ({ page }) => 
     feedbackKind: "false_positive",
     locale: "en",
     source: "paste",
-    analyzerVersion: "analysis-v13",
+    analyzerVersion: "analysis-v14",
     scoreBand: "high",
     signalCategories: ["urgency"],
   });
@@ -636,7 +636,7 @@ test("feedback controls work from the keyboard and reject content fields", async
       feedbackKind: "false_positive",
       locale: "en",
       source: "paste",
-      analyzerVersion: "analysis-v13",
+      analyzerVersion: "analysis-v14",
       scoreBand: "high",
       signalCategories: [],
       body: "must never be accepted",
@@ -808,7 +808,7 @@ test("health endpoint exposes no dependency or secret details", async ({ request
   expect(await response.json()).toEqual({
     status: "ok",
     revision: "development",
-    analysis_version: "analysis-v13",
+    analysis_version: "analysis-v14",
   });
 });
 
