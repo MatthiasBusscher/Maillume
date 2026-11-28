@@ -71,7 +71,9 @@ export function validateAnalyzeRequest(payload: unknown): ValidationResult {
     fieldErrors.senderEmail = "Sender email is too long.";
   }
 
-  if (senderName && senderName.length > PUBLIC_CONTRACT.limits.senderNameCharacters) {
+  if (data.senderName !== undefined && typeof data.senderName !== "string") {
+    fieldErrors.senderName = "Sender name must be text.";
+  } else if (senderName && senderName.length > PUBLIC_CONTRACT.limits.senderNameCharacters) {
     fieldErrors.senderName = "Sender name is too long.";
   }
 
