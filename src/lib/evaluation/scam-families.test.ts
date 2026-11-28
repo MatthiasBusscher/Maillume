@@ -7,6 +7,8 @@ import {
   BANK_HELPDESK_DEVELOPMENT,
   DUTCH_SERVICES_CHECK,
   DUTCH_SERVICES_DEVELOPMENT,
+  HOMOGLYPH_CHECK,
+  HOMOGLYPH_DEVELOPMENT,
   OTHER_FAMILIES_CHECK,
   OTHER_FAMILIES_DEVELOPMENT,
   ROUND5_FAMILIES_CHECK,
@@ -27,6 +29,8 @@ assert.equal(SPAM_FAMILIES_DEVELOPMENT.length, 14);
 assert.equal(SPAM_FAMILIES_CHECK.length, 14);
 assert.equal(ROUND5_FAMILIES_DEVELOPMENT.length, 34);
 assert.equal(ROUND5_FAMILIES_CHECK.length, 34);
+assert.equal(HOMOGLYPH_DEVELOPMENT.length, 6);
+assert.equal(HOMOGLYPH_CHECK.length, 8);
 assert.equal(new Set(SCAM_FAMILIES.map((item) => item.id)).size, SCAM_FAMILIES.length);
 
 for (const item of [...DUTCH_SERVICES_DEVELOPMENT, ...DUTCH_SERVICES_CHECK]) {
@@ -57,6 +61,8 @@ for (const family of [
   SPAM_FAMILIES_CHECK,
   ROUND5_FAMILIES_DEVELOPMENT,
   ROUND5_FAMILIES_CHECK,
+  HOMOGLYPH_DEVELOPMENT,
+  HOMOGLYPH_CHECK,
 ]) {
   const phishing = family.filter((item) => item.classification !== "legitimate").length;
   const legitimate = family.filter((item) => item.classification === "legitimate").length;
@@ -208,6 +214,24 @@ for (const [locale, senderEmail, body] of [
 ] as const) {
   const result = analyzeEmailHeuristic(createAnalysisEnvelope({ body, senderEmail, locale }, "paste"));
   assert.equal(result.classification, "likely_phishing", body);
+}
+
+// Homoglyph lookalikes (#233): genuine international text and near-brand
+// business names stay low.
+for (const [locale, body, link] of [
+  ["en", "Take 50 μg once a day with food. The 10 kΩ resistor is in the second drawer.", undefined],
+  ["nl", "De dosering is 5 mg/kg; bij kinderen 250 µg per dag. Bel de huisarts bij vragen.", undefined],
+  ["en", "Our team in Αθήνα and Москва will join the call on Monday.", undefined],
+  ["nl", "Bestel je nieuwe boeken bij bücher.example of kijk op de site van de bibliotheek.", "https://xn--bcher-kva.example/boeken"],
+  ["en", "The learning portal moved to learnhub.example; your courses are unchanged.", "https://learnhub.example/courses"],
+  ["nl", "Je bestelling bij Netflux Games is verzonden.", "https://netflux-games.example/order"],
+  ["en", "Join the Microsoft Teams meeting at 10:00. Agenda attached.", "https://teams.microsoft.com/l/meetup-join/abc"],
+] as const) {
+  const result = analyzeEmailHeuristic(createAnalysisEnvelope(
+    { body, subject: "Bericht", locale, links: link ? [link] : [] },
+    "paste",
+  ));
+  assert.equal(result.risk_level, "low", body);
 }
 
 console.log("Scam-family fixtures passed.");
