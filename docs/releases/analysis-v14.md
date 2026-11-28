@@ -23,7 +23,8 @@ The brand list gained common regional and mail domains (for example `amazon.nl`,
 
 ## Release order
 
-1. Publish extension `0.5.1` to the Chrome Web Store and let Chrome update installed copies.
-2. Deploy the `analysis-v14` server.
+1. Deploy an `analysis-v13` server that accepts `senderName` (#280). Without it, `analysis-v13` rejects `0.5.1` requests that carry a display name.
+2. Publish extension `0.5.1` to the Chrome Web Store and let Chrome update installed copies.
+3. Deploy the `analysis-v14` server.
 
 Deploying the server first makes every installed `0.5.0` extension receive `426` until it updates. The runtime audit and public deployment verification now expect `analysis-v14`.

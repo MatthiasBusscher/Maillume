@@ -35,7 +35,7 @@ The official Manifest V3 extension for Chrome 116+ is available in the [Chrome W
 - There are no persistent Gmail or Outlook host permissions and no content script.
 - Optional host access is requested on the first **Analyze message** click, only for the chosen deployment (`https://app.maillume.io` by default). Choosing another deployment in Settings removes access to the previous one.
 - The extension sends its official extension ID, version, and accepted analysis versions with each request. The server returns `426` for a known incompatible client; `/api/v1/capabilities` publishes the compatibility contract.
-- Extension `0.5.1` adds `analysis-v14` and sends the sender display name. Publish it to the Chrome Web Store and let Chrome update installed copies **before** deploying an `analysis-v14` server: until then, installed `0.5.0` copies receive `426`.
+- Extension `0.5.1` adds `analysis-v14` and sends the sender display name. An `analysis-v13` server must accept `senderName` before `0.5.1` is used against it (#280), and `0.5.1` must be published and installed **before** an `analysis-v14` server is deployed: until then, installed `0.5.0` copies receive `426`.
 - Extension `0.5.0` and later need no account. They store only a non-default deployment URL in extension-local storage and remove credentials left by the account-based `0.4.x` releases on start-up.
 - Captured text crosses to the tab-specific panel through a one-time in-memory handoff, and message content and results are never written to extension storage.
 - Chrome requests identify their canonical source as `chrome`, so extension usage appears as the `chrome` input mode in the anonymous daily scan counts.
