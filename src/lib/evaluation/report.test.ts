@@ -32,8 +32,8 @@ assert.equal(report.schemaVersion, EVALUATION_REPORT_SCHEMA_VERSION);
 assert.equal(report.generatedAt, generatedAt);
 assert.equal(report.analysisVersion, ANALYSIS_PIPELINE_VERSION);
 assert.equal(report.corpusRevision, "sha256:test-corpus");
-assert.equal(report.inventory.cases, 761);
-assert.equal(report.inventory.scenarios, 437);
+assert.equal(report.inventory.cases, 776);
+assert.equal(report.inventory.scenarios, 452);
 assert.deepEqual(
   Object.fromEntries(
     Object.entries(report.datasets).map(([dataset, summary]) => [
@@ -50,16 +50,16 @@ assert.deepEqual(
     "synthetic-development": [200, 20],
     "synthetic-locked": [100, 10],
     "cross-input": [72, 18],
-    "scam-families-development": [107, 107],
-    "scam-families-check": [150, 150],
+    "scam-families-development": [114, 114],
+    "scam-families-check": [158, 158],
   },
 );
 assert.equal(report.breakdowns.source.paste.cases, 440);
 assert.equal(report.breakdowns.source.screenshot.cases, 82);
-assert.equal(report.breakdowns.source.chrome.cases, 111);
-assert.equal(report.breakdowns.source.eml.cases, 128);
-assert.equal(report.breakdowns.language.en.cases, 356);
-assert.equal(report.breakdowns.language.nl.cases, 405);
+assert.equal(report.breakdowns.source.chrome.cases, 116);
+assert.equal(report.breakdowns.source.eml.cases, 138);
+assert.equal(report.breakdowns.language.en.cases, 364);
+assert.equal(report.breakdowns.language.nl.cases, 412);
 
 const observations = buildEvaluationObservations();
 assert.equal(observations.length, report.inventory.cases);
@@ -69,7 +69,7 @@ assert.equal(
 );
 assert.equal(
   observations.filter((item) => item.evidenceCompleteness === "complete").length,
-  677,
+  692,
 );
 for (const observation of observations) {
   assert.equal(

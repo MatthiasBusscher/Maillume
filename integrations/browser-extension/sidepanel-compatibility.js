@@ -4,7 +4,7 @@ const MAILLUME_EXTENSION_COMPATIBILITY = Object.freeze({
   "schema": "maillume-extension-compatibility-v1",
   "extension_id": "bjiiailjalkfjimkjdikoockjlnjolle",
   "extension_version": "0.5.1",
-  "current_analysis_version": "analysis-v13",
+  "current_analysis_version": "analysis-v14",
   "supported_analysis_versions": [
     "analysis-v6",
     "analysis-v7",

@@ -25,8 +25,11 @@ assert.equal(request.properties.links.items.pattern, "^[Hh][Tt][Tt][Pp][Ss]?://"
 assert.equal(request.properties.linkPairs.maxItems, 20);
 assert.equal(request.properties.linkPairs.items.properties.displayedUrl.maxLength, 2_048);
 assert.equal(request.properties.linkPairs.items.properties.destinationUrl.maxLength, 2_048);
-assert.equal(request.properties.attachmentRiskTypes.maxItems, 3);
-assert.deepEqual(request.properties.attachmentRiskTypes.items.enum, ["executable", "macro_enabled", "double_extension"]);
+assert.equal(request.properties.attachmentRiskTypes.maxItems, 4);
+assert.deepEqual(request.properties.attachmentRiskTypes.items.enum, ["executable", "macro_enabled", "double_extension", "disk_image"]);
+assert.equal(request.properties.senderName.maxLength, 160);
+assert.equal(request.properties.emailAuthentication.properties.messageIdMismatch.type, "boolean");
+assert.deepEqual(request.properties.emailAuthentication.properties.dmarcAlignment.enum, ["aligned", "misaligned"]);
 assert.deepEqual(response.required, [
   "result",
   "analysis_mode",

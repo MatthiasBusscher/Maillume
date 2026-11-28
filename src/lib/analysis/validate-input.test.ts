@@ -40,10 +40,10 @@ const invalidCompleteness = validateAnalyzeRequest({
 });
 assert.equal(invalidCompleteness.ok, false);
 
-// Extension 0.5.1 sends senderName; it is accepted and bounded but not used yet.
+// Extension 0.5.1 sends senderName; analysis-v14 passes it on, bounded.
 const withSenderName = validateAnalyzeRequest({ source: "chrome", body: "Synthetic message", senderName: "Synthetic Sender" });
 assert.equal(withSenderName.ok, true);
-if (withSenderName.ok) assert.equal("senderName" in withSenderName.input, false);
+if (withSenderName.ok) assert.equal(withSenderName.input.senderName, "Synthetic Sender");
 assert.equal(validateAnalyzeRequest({ body: "Synthetic message", senderName: "n".repeat(161) }).ok, false);
 assert.equal(validateAnalyzeRequest({ body: "Synthetic message", senderName: 42 }).ok, false);
 

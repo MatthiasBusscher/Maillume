@@ -72,6 +72,7 @@ export function EmailScanForm({ dictionary, feedbackEnabled, locale, maxRequestB
   const [activeMode, setActiveMode] = useState<WebScanSource>("paste");
   const [subject, setSubject] = useState("");
   const [senderEmail, setSenderEmail] = useState("");
+  const [senderName, setSenderName] = useState("");
   const [body, setBody] = useState("");
   const [links, setLinks] = useState<string[]>([]);
   const [linkPairs, setLinkPairs] = useState<EmailLinkPair[]>([]);
@@ -99,9 +100,10 @@ export function EmailScanForm({ dictionary, feedbackEnabled, locale, maxRequestB
       // Only an .eml scan may carry authentication verdicts, so stale state from a
       // previous file can never travel with a pasted or screenshot message.
       ...(activeMode === "eml" && emailAuthentication ? { emailAuthentication } : {}),
+      ...(activeMode === "eml" && senderName ? { senderName } : {}),
       evidenceTruncated,
     }),
-    [activeMode, attachmentRiskTypes, body, emailAuthentication, evidenceTruncated, linkPairs, links, locale, senderEmail, subject],
+    [activeMode, attachmentRiskTypes, body, emailAuthentication, evidenceTruncated, linkPairs, links, locale, senderEmail, senderName, subject],
   );
   const requestSize = getSerializedRequestSize(requestPayload);
   const bodyIsTooLong = body.length > MAX_SCAN_BODY_LENGTH;
@@ -163,6 +165,7 @@ export function EmailScanForm({ dictionary, feedbackEnabled, locale, maxRequestB
   function resetScanFields() {
     setSubject("");
     setSenderEmail("");
+    setSenderName("");
     setBody("");
     setLinks([]);
     setLinkPairs([]);
@@ -309,6 +312,7 @@ export function EmailScanForm({ dictionary, feedbackEnabled, locale, maxRequestB
 
       setSubject(parsed.subject ?? "");
       setSenderEmail(parsed.senderEmail ?? "");
+      setSenderName(parsed.senderName ?? "");
       setBody(parsed.body);
       setLinks(parsed.links);
       setLinkPairs(parsed.linkPairs);

@@ -740,7 +740,7 @@ test("retired account links land on the scanner without leaking query values", a
 test("the versioned analysis API is anonymous and ignores credentials", async ({ request }) => {
   const data = { source: "chrome", subject: "Synthetic invoice", senderEmail: "billing@notice.example", body: "Please review the attached invoice before Friday.", locale: "en" };
   const headers = {
-    "X-Maillume-Analysis-Versions": "analysis-v11,analysis-v13",
+    "X-Maillume-Analysis-Versions": "analysis-v11,analysis-v14",
     "X-Maillume-Extension-Id": "bjiiailjalkfjimkjdikoockjlnjolle",
     "X-Maillume-Extension-Version": "0.5.1",
   };
@@ -749,7 +749,7 @@ test("the versioned analysis API is anonymous and ignores credentials", async ({
     expect(response.status()).toBe(200);
     expect(response.headers()["cache-control"]).toContain("no-store");
     const payload = await response.json();
-    expect(payload.analysis_version).toBe("analysis-v13");
+    expect(payload.analysis_version).toBe("analysis-v14");
     expect(payload.privacy.stored).toBe(false);
   }
 
@@ -950,7 +950,7 @@ test("hosted API publishes its machine-readable contract", async ({ request }) =
   expect(specification.paths["/api/v1/analyze"].post.security).toEqual([]);
   expect(specification.components.schemas.AnalysisResult.required).toEqual(expect.arrayContaining(["classification", "score_factors"]));
   expect(specification.components.schemas.AnalysisResult.required).toContain("evidence_coverage");
-  expect(specification.components.schemas.AnalyzeResponse.properties.analysis_version.const).toBe("analysis-v13");
+  expect(specification.components.schemas.AnalyzeResponse.properties.analysis_version.const).toBe("analysis-v14");
 });
 
 test("primary public pages have no serious accessibility violations", async ({ page }) => {

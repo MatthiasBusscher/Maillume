@@ -291,7 +291,7 @@ function readSelectionFromFrame() {
       const element = root?.querySelector?.(selector);
       if (!element) continue;
       const value = String((attribute ? element.getAttribute(attribute) : elementText(element)) || "")
-        .replace(/[<>]/g, "")
+        .replace(/<[^>]*>/g, "")
         .replace(/\s+/g, " ")
         .trim();
       if (value && !value.includes("@")) return value;

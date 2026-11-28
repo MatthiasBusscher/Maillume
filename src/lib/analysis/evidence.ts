@@ -55,6 +55,9 @@ export const EVIDENCE_IDS = [
   "sender_authentication_weak",
   "reply_to_mismatch",
   "return_path_mismatch",
+  "display_name_brand_mismatch",
+  "authentication_not_aligned",
+  "message_id_mismatch",
   "little_context",
   "executive_impersonation",
   "payroll_or_tax_request",
@@ -80,6 +83,9 @@ export const DERIVED_EVIDENCE_IDS = [
   "sender_authentication_weak",
   "reply_to_mismatch",
   "return_path_mismatch",
+  "display_name_brand_mismatch",
+  "authentication_not_aligned",
+  "message_id_mismatch",
   "ip_literal_url",
   "non_standard_port_url",
   "url_userinfo",
@@ -156,6 +162,9 @@ const EVIDENCE: Record<EvidenceId, EvidenceDefinition> = {
   sender_authentication_weak: evidence("identity", 10, "Sender authentication did not fully validate.", "De afzenderverificatie is niet volledig geslaagd."),
   reply_to_mismatch: evidence("identity", 10, "Replies would go to a different domain than the sender.", "Antwoorden gaan naar een ander domein dan de afzender.", true),
   return_path_mismatch: evidence("identity", 4, "The message was delivered on behalf of another domain.", "Het bericht is namens een ander domein bezorgd."),
+  display_name_brand_mismatch: evidence("identity", 25, "The sender name claims a known brand that the sender address does not belong to.", "De afzendernaam noemt een bekend merk waar het afzenderadres niet bij hoort.", true),
+  authentication_not_aligned: evidence("identity", 20, "Sender authentication passed for a different domain than the visible sender.", "De afzenderverificatie gold voor een ander domein dan de zichtbare afzender.", true),
+  message_id_mismatch: evidence("identity", 4, "The message identifier comes from a different domain than the sender.", "De berichtidentificatie komt van een ander domein dan de afzender."),
   little_context: evidence("style", 4, "The message provides very little context.", "Het bericht bevat erg weinig context."),
   executive_impersonation: evidence("identity", 20, "Claims to be an executive or internal authority.", "Doet zich voor als leidinggevende of interne autoriteit.", true),
   payroll_or_tax_request: evidence("intent", 20, "Requests payroll, tax, or employee-account changes.", "Vraagt om wijzigingen in salaris-, belasting- of personeelsgegevens.", true),
@@ -317,6 +326,8 @@ function getClassification(
 }
 
 const PHISHING_SPECIFIC_EVIDENCE = new Set<EvidenceId>([
+  "display_name_brand_mismatch",
+  "authentication_not_aligned",
   "credential_request",
   "sensitive_account_action",
   "identity_reverification",

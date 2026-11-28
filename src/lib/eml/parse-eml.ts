@@ -59,6 +59,7 @@ const WINDOWS_1252_CODE_POINTS = [
 export type ParsedEml = {
   subject?: string;
   senderEmail?: string;
+  senderName?: string;
   body: string;
   links: string[];
   linkPairs: EmailLinkPair[];
@@ -91,11 +92,13 @@ export function parseEml(raw: string): ParsedEml {
   const subject = decodeHeader(root.headers.get("subject"));
   const from = decodeHeader(root.headers.get("from"));
   const senderEmail = extractEmail(from);
+  const senderName = extractDisplayName(from);
   const emailAuthentication = summarizeEmailAuthentication({
     rawHeaders: root.rawHeaders,
     senderEmail,
     replyTo: extractEmail(decodeHeader(root.headers.get("reply-to"))),
     returnPath: extractEmail(decodeHeader(root.headers.get("return-path"))),
+    messageId: root.headers.get("message-id"),
   });
   const state: ParseState = {
     textParts: [],
@@ -127,6 +130,7 @@ export function parseEml(raw: string): ParsedEml {
   return {
     subject,
     senderEmail,
+    ...(senderName ? { senderName } : {}),
     body,
     links: allLinks.slice(0, MAX_EML_LINKS),
     linkPairs: allLinkPairs.slice(0, MAX_EML_LINKS),
@@ -220,6 +224,13 @@ const EXECUTABLE_EXTENSIONS = new Set([
 const MACRO_ENABLED_EXTENSIONS = new Set([
   "docm", "dotm", "potm", "ppam", "ppsm", "pptm", "sldm", "xlam", "xlsb", "xlsm", "xltm",
 ]);
+// Disk images open as a drive and bypass mark-of-the-web protections.
+const DISK_IMAGE_EXTENSIONS = new Set(["img", "iso", "vhd", "vhdx"]);
+const DISK_IMAGE_MEDIA_TYPES = new Set([
+  "application/x-iso9660-image",
+  "application/x-cd-image",
+  "application/x-raw-disk-image",
+]);
 const SAFE_LOOKING_EXTENSIONS = new Set([
   "csv", "doc", "docx", "gif", "jpeg", "jpg", "pdf", "png", "ppt", "pptx", "txt", "xls", "xlsx", "zip",
 ]);
@@ -266,6 +277,10 @@ export function classifyAttachmentRiskTypes(
     && EXECUTABLE_EXTENSIONS.has(finalExtension)
     && SAFE_LOOKING_EXTENSIONS.has(penultimateExtension)
   ) risks.add("double_extension");
+  if (
+    (finalExtension && DISK_IMAGE_EXTENSIONS.has(finalExtension))
+    || DISK_IMAGE_MEDIA_TYPES.has(normalizedMediaType)
+  ) risks.add("disk_image");
 
   return Array.from(risks).sort();
 }
@@ -680,6 +695,13 @@ function decodeHeader(value: string | undefined): string | undefined {
       return bytes ? decodeBytes(bytes, charset) : match;
     },
   );
+}
+
+/** The quoted or bare display name before "<address>", if any. */
+function extractDisplayName(from: string | undefined): string | undefined {
+  const name = from?.match(/^\s*"?([^"<]*?)"?\s*<[^>]+>/)?.[1]?.trim();
+  if (!name || name.includes("@")) return undefined;
+  return name.slice(0, 160);
 }
 
 function extractEmail(from: string | undefined): string | undefined {

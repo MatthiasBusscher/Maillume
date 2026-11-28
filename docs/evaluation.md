@@ -206,6 +206,22 @@ called "Netflux" as a lookalike; unit letters are now ignored and one-letter
 matches require a visually similar letter pair. Those cases are asserted low in
 `scam-families.test.ts` and `confusables.test.ts`.
 
+### Sender and attachment evidence (analysis-v14)
+
+Development (3 phishing, 4 genuine) and check (4 + 4) cases cover display names
+that claim a brand, misaligned authentication with a foreign Message-ID, and
+disk-image attachments; genuine cases include the brand's own domain, a small
+business using its own name, a person's name, a mailing service with aligned
+DKIM and its own Message-ID, and a message without authentication headers.
+Before: development 0/3 and check 1/4 caught. After: every phishing case carries
+the expected signal and every genuine case stays low. Where the content also
+contains a recognised request, the `spoofed_sender_request` chain makes it
+phishing (the check payment-change case scores 58, high). Messages whose only
+request is "confirm your details" or "controleer uw gegevens" stay uncertain,
+because that wording is not recognised as a request; on their own the new
+signals are supporting evidence. A genuine PayPal receipt ("You sent a
+payment…") was flagged by an older payment pattern and is now suppressed.
+
 ### Scam-awareness messages
 
 Genuine fraud warnings describe the scam they warn about, which the concept

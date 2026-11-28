@@ -12,6 +12,7 @@ export const ATTACK_CHAIN_IDS = [
   "oauth_shared_content",
   "qr_identity_threat",
   "delivery_fee_return",
+  "spoofed_sender_request",
 ] as const;
 
 export type AttackChainId = (typeof ATTACK_CHAIN_IDS)[number];
@@ -82,6 +83,26 @@ const ATTACK_CHAINS: readonly AttackChainDefinition[] = [
     id: "qr_identity_threat",
     minimumScore: 60,
     requirements: ["qr_lure", "identity_reverification", "account_threat"],
+  },
+  {
+    // A sender that claims a brand it does not own, or passes authentication for
+    // another domain, combined with any request or pressure in the content.
+    id: "spoofed_sender_request",
+    minimumScore: 40,
+    requirements: [
+      ["display_name_brand_mismatch", "authentication_not_aligned"],
+      [
+        "credential_request",
+        "identity_reverification",
+        "payment_request",
+        "changed_payment_details",
+        "account_threat",
+        "urgency_pressure",
+        "link_call_to_action",
+        "attachment_lure",
+        "dangerous_attachment",
+      ],
+    ],
   },
   {
     id: "delivery_fee_return",
