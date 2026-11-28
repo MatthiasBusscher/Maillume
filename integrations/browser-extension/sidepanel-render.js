@@ -13,6 +13,7 @@ function clearMessageData() {
   elements.body.value = "";
   capturedLinks = [];
   capturedLinkPairs = [];
+  capturedSenderName = "";
   capturedContentComplete = false;
   clearResult();
   elements.reviewStep.hidden = false;

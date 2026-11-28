@@ -129,6 +129,7 @@ async function captureMessage(tab, captureId) {
           source: result.source,
           subject: cleanField(result.subject, 300),
           sender: cleanField(result.sender, 320),
+          ...(cleanField(result.senderName, 160) ? { senderName: cleanField(result.senderName, 160) } : {}),
           ...(links.length > 0 ? { links } : {}),
           ...(linkPairs.length > 0 ? { linkPairs } : {}),
         }
@@ -284,6 +285,20 @@ function readSelectionFromFrame() {
     }
     return "";
   };
+  // The display name shown next to the sender, never an address.
+  const firstName = (root, selectors) => {
+    for (const [selector, attribute] of selectors) {
+      const element = root?.querySelector?.(selector);
+      if (!element) continue;
+      const value = String((attribute ? element.getAttribute(attribute) : elementText(element)) || "")
+        .replace(/[<>]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (value && !value.includes("@")) return value;
+    }
+    return "";
+  };
+  const optionalSenderName = (name) => (name ? { senderName: name } : {});
   const getLinkMetadata = (root) => {
     const links = [];
     const linkPairs = [];
@@ -326,6 +341,10 @@ function readSelectionFromFrame() {
       subject: firstText(document, ["h2.hP", "[role='main'] h2"]),
       sender: firstEmail(container, [".gD[email]", "[email]", "a[href^='mailto:']"])
         || firstEmail(document, [".gD[email]", "[email]", "a[href^='mailto:']"]),
+      ...optionalSenderName(
+        firstName(container, [[".gD[name]", "name"], [".gD", null]])
+          || firstName(document, [[".gD[name]", "name"]]),
+      ),
       viewportScore: candidate.viewportScore,
       ...getLinkMetadata(candidate.element),
     };
@@ -350,6 +369,9 @@ function readSelectionFromFrame() {
     subject: firstText(container, ["[data-testid='message-subject']", "[data-testid='MessageSubject']", "[role='heading']", "h1", "h2"])
       || firstText(document, ["[data-testid='message-subject']", "[data-testid='MessageSubject']", "[role='main'] h1", "[role='main'] h2"]),
     sender: firstEmail(container, ["[data-testid='message-sender'] [title*='@']", "[data-testid='PersonaPrimaryText']", "a[href^='mailto:']", "[title*='@']"]),
+    ...optionalSenderName(
+      firstName(container, [["[data-testid='PersonaPrimaryText']", null], ["[data-testid='message-sender']", null]]),
+    ),
     viewportScore: candidate.viewportScore,
     ...getLinkMetadata(candidate.element),
   };
@@ -424,6 +446,7 @@ async function consumeCapture(tabId, includeMetadata = false) {
       subject: capture.subject,
       sender: capture.sender,
     };
+    if (capture.senderName) response.senderName = capture.senderName;
     if (capture.links?.length > 0) response.links = capture.links;
     if (capture.linkPairs?.length > 0) response.linkPairs = capture.linkPairs;
     if (includeMetadata) response.captureId = capture.captureId;

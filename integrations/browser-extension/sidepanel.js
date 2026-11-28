@@ -14,6 +14,7 @@ let captureRetryTimer;
 let captureRetryCount = 0;
 let capturePending = false;
 let capturedLinks = [];
+let capturedSenderName = "";
 let capturedLinkPairs = [];
 let capturedContentComplete = false;
 
@@ -110,7 +111,7 @@ elements.analyze.addEventListener("click", async () => {
   try {
     let response;
     try {
-      response = await fetch(`${endpoint}/api/v1/analyze`, { method: "POST", headers: { ...EXTENSION_HEADERS, "Content-Type": "application/json" }, body: JSON.stringify({ source: "chrome", subject: elements.subject.value.trim(), senderEmail: elements.sender.value.trim(), body, locale: getLocale(), links: capturedLinks, linkPairs: capturedLinkPairs, ...(!capturedContentComplete ? { evidenceTruncated: true } : {}) }) });
+      response = await fetch(`${endpoint}/api/v1/analyze`, { method: "POST", headers: { ...EXTENSION_HEADERS, "Content-Type": "application/json" }, body: JSON.stringify({ source: "chrome", subject: elements.subject.value.trim(), senderEmail: elements.sender.value.trim(), ...(capturedSenderName ? { senderName: capturedSenderName } : {}), body, locale: getLocale(), links: capturedLinks, linkPairs: capturedLinkPairs, ...(!capturedContentComplete ? { evidenceTruncated: true } : {}) }) });
     } catch { throw new Error(copy.unreachable); }
     if (response.status === 426) throw new Error(copy.updateRequired);
     if (response.status === 429) throw new Error(copy.rateLimited);
@@ -125,6 +126,9 @@ elements.analyze.addEventListener("click", async () => {
     setStatus(copy.complete);
   } catch (error) { setStatus(error instanceof Error ? error.message : copy.invalidResult, true); } finally { updateAnalyzeState(); }
 });
+
+// A display name only belongs to the captured sender; editing the sender drops it.
+elements.sender.addEventListener("input", () => { capturedSenderName = ""; });
 
 for (const id of ["body", "endpoint"]) {
   elements[id].addEventListener("input", () => {
