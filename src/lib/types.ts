@@ -52,6 +52,8 @@ export function isEmailAuthenticationVerdict(value: unknown): value is EmailAuth
 export type EmailAnalysisInput = {
   subject?: string;
   senderEmail?: string;
+  /** Accepted for forward compatibility; not used by analysis-v13. */
+  senderName?: string;
   body: string;
   locale?: AnalysisLocale;
   links?: string[];
