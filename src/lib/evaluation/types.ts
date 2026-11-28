@@ -26,6 +26,8 @@ export const EVALUATION_DATASETS = [
   "synthetic-development",
   "synthetic-locked",
   "cross-input",
+  "scam-families-development",
+  "scam-families-check",
 ] as const;
 export type EvaluationDataset = (typeof EVALUATION_DATASETS)[number];
 

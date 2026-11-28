@@ -20,6 +20,7 @@ import {
   PUBLIC_ADVISORY_HOLDOUT,
 } from "./public-advisory-holdout";
 import { INDEPENDENT_CORPUS } from "./independent-corpus";
+import { SCAM_FAMILIES } from "./scam-families";
 import { getScenarioCategory } from "./scenario-metadata";
 import { syntheticCorpus } from "./synthetic-corpus";
 import {
@@ -118,6 +119,17 @@ export function buildEvaluationObservations(): EvaluationObservation[] {
         dataset: item.split === "locked"
           ? "independent-locked"
           : `independent-${item.split}`,
+        caseId: item.id,
+        scenarioId: item.id,
+        expected: item.classification,
+        envelope: createAnalysisEnvelope(item.input, item.source),
+      }),
+    ),
+    ...SCAM_FAMILIES.map((item) =>
+      observation({
+        dataset: item.split === "validation"
+          ? "scam-families-check"
+          : "scam-families-development",
         caseId: item.id,
         scenarioId: item.id,
         expected: item.classification,
