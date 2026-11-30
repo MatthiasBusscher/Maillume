@@ -40,7 +40,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tesseract.js": "^7.0.0",
-    "tldts": "^7.5.5"
+    "tldts": "^7.6.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -48,8 +48,8 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/nld": "1.0.0",
-    "@types/node": "^24.19.2",
-    "@types/react": "^19.3.1",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.5",
